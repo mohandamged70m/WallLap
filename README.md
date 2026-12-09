@@ -11,20 +11,21 @@ Screenshot: not included yet; the current web page is a placeholder.
 
 ## Project status
 
-This repository is an early, working scaffold. The website currently shows a responsive placeholder homepage. The pipeline has a TypeScript probe that fetches public TracingInsights JSON, a small Zod validation layer, and a fixture-based lap-selection test.
+This repository is an early, working scaffold. The website currently shows a responsive placeholder homepage. The TypeScript pipeline now selects valid qualifying laps, resamples telemetry, computes delta time, checks the final delta against official lap times, and writes one project-owned duel JSON file.
 
 | Area | Status |
 | --- | --- |
 | Pipeline source probe | Runs for 2024 Monaco Grand Prix qualifying, drivers NOR and VER |
-| Pipeline test | One fixture-based test for numeric, non-deleted lap selection |
-| Published project data | Not generated yet; `data/` contains only `.gitkeep` |
+| Pipeline core | M1 implemented; full contract validation and mini-sectors remain for M2 |
+| Pipeline tests | 11 fixture-based tests across lap selection, resampling, delta, and atomic writes |
+| Generated project data | One M1 duel file at `data/2024/monaco/duel/NOR-VER-Q.json` |
 | Web app | Next.js placeholder homepage with project title and disclaimer |
 | Telemetry and delta charts | Planned; not implemented |
 | Mini-sector track map and linked hover | Planned; not implemented |
 | Arabic recap and race results | Planned; not implemented |
 | Deployment and Lighthouse measurements | Not set up or measured |
 
-The current probe is an exploration tool, not the finished pipeline. It selects the lowest numeric lap time that is not marked deleted, fetches that lap's telemetry, and prints a short summary. It does **not** yet apply every official-validity rule, resample laps, write processed JSON, or publish a session.
+The Stage 5 `probe` remains an exploration command. The M1 `process` command applies the documented valid-lap rules, resamples both telemetry sets, computes and checks delta, then atomically writes the configured duel JSON. The output is not yet a complete data contract: track coordinates, mini-sectors, official sector results, session indexing, and full output-schema validation remain for later milestones.
 
 ## Product goal
 
@@ -48,14 +49,14 @@ TracingInsights public JSON
         │
         │ one-time fetch and processing
         ▼
-pipeline/  ───── planned output ─────►  data/ project-owned JSON
+pipeline/  ───── M1 duel output ─────►  data/ project-owned JSON
                                              │
                                              │ read and validate
                                              ▼
                                       web/ Next.js site
 ```
 
-Today, `pipeline/src/probe.ts` fetches source JSON and prints results; it does not yet write to `data/`. The web app is still a placeholder and does not load session data. The finished site must not call TracingInsights at runtime.
+`pipeline/src/process.ts` writes the first duel file to `data/` using the configured 2024 Monaco qualifying session. Downloaded source JSON is cached in the ignored `pipeline/.cache/` directory. The web app is still a placeholder and does not load session data. The finished site must not call TracingInsights at runtime.
 
 ### Main folders
 
@@ -63,7 +64,7 @@ Today, `pipeline/src/probe.ts` fetches source JSON and prints results; it does n
 | --- | --- |
 | `pipeline/` | TypeScript/Node source fetching and processing |
 | `web/` | Next.js App Router website |
-| `data/` | Project-owned generated JSON; currently contains only `.gitkeep` |
+| `data/` | Project-owned generated JSON; currently contains the M1 Monaco duel file |
 | `docs/` | Product requirements, business rules, execution plan, and knowledge map |
 | `.claude/skills/` | Focused project playbooks for engineering and design work |
 
@@ -80,7 +81,7 @@ For example, the current probe reads the 2024 Monaco Grand Prix qualifying data 
 
 Observed source fields include:
 
-- `laptimes.json`: arrays such as `time`, `lap`, `compound`, `s1`-`s3`, `del`, `pin`, `pout`, and `qs`.
+- `laptimes.json`: arrays such as `time`, `lap`, `compound`, `s1`-`s3`, `del`, `pin`, `pout`, `iacc`, and `qs`. TracingInsights maps `iacc` from `IsAccurate`, `del` from `Deleted`, and `pin`/`pout` from pit-in/out times.
 - `<lap>_tel.json`: `tel.time`, `speed`, `throttle`, `brake`, `gear`, `distance`, `x`, and `y`.
 - Missing values may appear as the string `"None"`; that is missing data, not a numeric value.
 
@@ -95,7 +96,7 @@ The documented comparison rules for the completed pipeline are:
 5. Split the circuit into 25 mini-sectors by default. A segment gap under 0.005 seconds is neutral.
 6. Validate the output before publishing it atomically; never publish partial data.
 
-These are target rules, not a claim that the current probe implements them all.
+The M1 process command implements rules 1-4 and the 0.1-second final-delta sanity check. Mini-sectors and full contract validation remain in M2.
 
 ## Local setup
 
@@ -113,6 +114,8 @@ Install and test the pipeline:
 ```bash
 cd pipeline
 npm ci
+npm run lint
+npm run typecheck
 npm test
 ```
 
@@ -122,11 +125,22 @@ Run the probe separately when you want to check the live TracingInsights source.
 npm run probe
 ```
 
+Generate the configured project-owned duel JSON. This command uses network access on the first run, caches validated source JSON in `pipeline/.cache/`, and writes the result under `data/`:
+
+```bash
+npm run process
+```
+
+The current configured output is `data/2024/monaco/duel/NOR-VER-Q.json`. Remove the ignored `pipeline/.cache/` directory if you need to fetch the source files again.
+
 Run the website in a second terminal:
 
 ```bash
 cd web
 npm ci
+npm run lint
+npm run typecheck
+npm test
 npm run dev
 ```
 
@@ -138,24 +152,32 @@ Run package commands from that package's directory. There is no root-level works
 
 | Package | Command | What it does |
 | --- | --- | --- |
+| `pipeline/` | `npm run lint` | Checks pipeline source and tests with ESLint and TypeScript-ESLint recommended rules |
+| `pipeline/` | `npm run typecheck` | Type-checks pipeline source and tests without emitting files |
 | `pipeline/` | `npm test` | Runs Vitest tests; tests use local fixtures and do not fetch the network |
-| `pipeline/` | `npm exec -- tsc --noEmit` | Runs the TypeScript compiler without emitting files |
 | `pipeline/` | `npm run probe` | Fetches the configured live source data and prints a probe summary |
+| `pipeline/` | `npm run process` | Processes the configured qualifying duel and atomically writes project-owned JSON |
 | `web/` | `npm run lint` | Runs ESLint |
-| `web/` | `npm exec -- tsc --noEmit` | Runs the TypeScript compiler without emitting files |
+| `web/` | `npm run typecheck` | Runs the TypeScript compiler without emitting files |
+| `web/` | `npm test` | Runs Vitest tests, including a server-rendered homepage check |
 | `web/` | `npm run dev` | Starts the Next.js development server |
 
-The web package also contains `npm run build` and `npm start`; these have not been verified yet. The consistent `lint`, `typecheck`, and `test` scripts for both packages are planned for Stage 7. Do not assume a script exists until it is added to that package's `package.json`.
+Both packages provide `lint`, `typecheck`, and `test` scripts. The pipeline uses TypeScript 6.0.3 to stay within the declared support range of TypeScript-ESLint. The web package also contains `npm run build` and `npm start`; these have not been verified yet.
 
 ### Verification snapshot
 
-Checks run during scaffold work:
+Checks run during Stage 7 and M1:
 
-- Pipeline `npm test`: 1 test passed.
-- Pipeline and web TypeScript checks with `npm exec -- tsc --noEmit`: passed.
+- Pipeline `npm run lint`: passed.
+- Pipeline `npm run typecheck`: passed.
+- Pipeline `npm test`: 11 tests passed across 3 test files.
 - Web `npm run lint`: passed.
+- Web `npm run typecheck`: passed.
+- Web `npm test`: 1 test passed; the test checks rendered page landmarks, telemetry label, project name, and disclaimer.
+- Pipeline `npm run process`: selected NOR Q3 lap 26 (70.542 s) and VER Q3 lap 24 (70.567 s); resampled 657 points, with 0.054 s final-delta error against the 0.1 s limit.
+- M1 duel JSON size: 147,945 bytes uncompressed and 40,507 bytes gzip-compressed, within the 150 KiB compressed target. A second run reported `Unchanged` and preserved the file hash.
 - Local homepage response: HTTP 200, with the project name and disclaimer present.
-- Initial npm install audits reported 0 vulnerabilities. This is a point-in-time result, not a guarantee about future installs.
+- `npm audit` in both package directories: 0 vulnerabilities at the time of this check. This is a point-in-time result, not a guarantee about future installs.
 
 Lighthouse performance and accessibility scores have not been measured.
 
@@ -167,7 +189,7 @@ Formula 1 sessions are historical data, so the intended pipeline fetches and pro
 
 ### Use a shared distance grid
 
-Two cars' telemetry samples do not necessarily occur at the same distances. Resampling onto the same grid will make channel and delta comparisons meaningful. The documented interval is 5 meters; this processing is not implemented yet.
+Two cars' telemetry samples do not necessarily occur at the same distances. Resampling onto the same grid makes channel and delta comparisons meaningful. M1 uses the documented 5-meter interval and stops at the shorter lap distance; the generated file currently has 657 aligned points.
 
 ### Keep tests offline
 
@@ -198,7 +220,7 @@ No paid service or account is part of the current scaffold. Check the current fr
 
 The v1 roadmap follows the project execution plan:
 
-1. **Pipeline core:** implement full valid-lap selection, resampling, delta computation, and the lap-time sanity check.
+1. **Pipeline core (M1):** complete; selects valid laps, resamples telemetry, computes delta, checks the lap-time difference, and writes one duel JSON file.
 2. **Mini-sectors and contract:** complete the versioned JSON schema, mini-sector results, fixture tests, and safe session publishing.
 3. **Frontend core:** load prepared data, add session and driver selection, and render telemetry and delta charts.
 4. **Track map and linked interaction:** draw the SVG track, color mini-sectors, and synchronize chart/map hover or touch scrubbing.
@@ -209,6 +231,8 @@ Ideas outside v1, such as Race Replay or Strategy Explorer, belong in `docs/v2-i
 
 ## Project documents
 
+- [Project plan](./docs/planning.md)
+- [Milestones and acceptance criteria](./docs/milestones.md)
 - [Overview and PRD](./docs/01-Overview-and-PRD.docx)
 - [Business Logic and Data Contract](./docs/02-Business-Logic-and-Data-Contract.docx)
 - [Execution Plan and Starter Checklist](./docs/03-Execution-Plan-and-Starter-Checklist.docx)

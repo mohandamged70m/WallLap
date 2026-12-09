@@ -1,0 +1,122 @@
+# F1 Lap Duel project plan
+
+## Purpose
+
+F1 Lap Duel is a free, mobile-friendly site for comparing two Formula 1 drivers'
+fastest valid laps. It should make the winner and where the gap changes around
+the circuit clear within 30 seconds, while keeping the data and its limitations
+traceable.
+
+The site will show speed, throttle, brake, gear, delta time, and an SVG
+mini-sector map. A separate race page will show verified race facts and an
+Arabic recap generated once from those facts. The project is also a portfolio
+piece: its data pipeline, tests, trade-offs, and run instructions should be
+understandable to another developer.
+
+## Current status
+
+The project has completed setup Stages 0-7 and milestone M1. M1 selects each
+driver's fastest valid qualifying lap, resamples telemetry, computes delta, and
+writes one project-owned JSON file. The generated data is an intermediate; it
+does not yet satisfy the full website data contract.
+
+The next milestone is M2, but work on it has not started. See
+[milestones.md](./milestones.md) for completed work, acceptance criteria, and
+the remaining sequence.
+
+## V1 scope
+
+### In scope
+
+- Choose a prepared session and two drivers.
+- Compare the fastest valid qualifying laps by default.
+- Show speed, throttle, brake, and gear over lap distance.
+- Show the time delta over the lap and a track map colored by mini-sector
+  winner.
+- Keep chart and map interaction linked, with clear text and numeric meaning
+  that does not depend on color alone.
+- Provide stable, shareable comparison URLs.
+- Show a race result page and a facts-only Arabic recap with validation and a
+  template fallback.
+- Support mobile layouts, Arabic text direction, and accessible interaction.
+
+### Out of scope for V1
+
+Live timing, accounts, payments, betting or predictions, Race Replay, Strategy
+Explorer, and extra languages are not part of this plan. Keep new ideas in
+`docs/v2-ideas.md` only after that file is requested or approved.
+
+## Architecture
+
+```text
+TracingInsights public JSON
+          |
+          | TypeScript/Node pipeline: fetch, validate, process
+          v
+Project-owned JSON in data/
+          |
+          | Next.js reads and validates local project data
+          v
+Lap Duel website
+```
+
+- **Source:** Download public JSON from the verified TracingInsights layout.
+  The website must never request TracingInsights at runtime.
+- **Pipeline:** Use TypeScript on Node.js. Do not use Python or Fast-F1; those
+  references in the original Word documents are superseded by the project
+  direction.
+- **Processing:** Select valid laps, resample both laps on a shared 5-meter
+  distance grid, and calculate `delta = time_B - time_A`. Positive delta means
+  driver B is behind driver A.
+- **Storage:** Keep generated, project-owned JSON under `data/`. Validate before
+  publishing, write atomically, and skip unchanged output. Keep downloaded
+  source data in the ignored local cache.
+- **Website:** Load only project-owned data and validate it at the website
+  boundary. Keep charts LTR even when surrounding Arabic content is RTL.
+
+## Data and comparison rules
+
+- Qualifying is the default duel session. Use the fastest valid lap across Q1,
+  Q2, and Q3.
+- A valid lap has a time, is not deleted, has no pit-in or pit-out time, and is
+  marked accurate by the timing data.
+- Resample to the shorter lap's distance. Interpolate continuous channels;
+  choose the nearest value for gear and brake.
+- Reject a generated duel if its final telemetry delta differs from the
+  official lap-time difference by more than 0.1 seconds.
+- The planned mini-sector default is 25. A segment gap under 0.005 seconds is
+  neutral.
+- Do not invent missing facts or silently substitute values. Report source or
+  schema mismatches clearly.
+
+The full versioned JSON contract, including fields for track coordinates,
+mini-sectors, and official sector times, is an M2 deliverable. M1 output is not
+yet ready for website consumption.
+
+## Engineering and cost constraints
+
+- Keep the project at $0. Do not add a paid service, account, or dependency
+  without asking first. Verify current free-tier terms before any hosted or
+  generative service is selected.
+- Use npm only. Do not add Docker or monorepo tooling.
+- Keep network access out of tests; test processing with fixtures.
+- Prefer small, typed changes and pure functions. Test the behavior being added.
+- Keep generated files deterministic and safe to publish atomically.
+- Do not commit secrets. Use ignored `.env.local` for local secrets and keep
+  `.env.example` free of secret values.
+- Do not use official Formula 1 logos or assets. Clearly state that the project
+  is unofficial and not affiliated with Formula 1.
+- Ask before pushing. In particular, do not introduce automation that pushes
+  generated data without explicit approval.
+
+## Delivery checkpoints
+
+Work on one milestone at a time. At each checkpoint, report what changed, the
+actual commands and results, known limitations, and the next milestone; then
+stop for approval. A milestone is complete only when its required lint,
+typecheck, and tests pass, its directly related documentation is current, and
+the run instructions work.
+
+For the detailed order and acceptance criteria, see
+[milestones.md](./milestones.md). For commands that are runnable today, see the
+[root README](../README.md).

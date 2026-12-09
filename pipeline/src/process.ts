@@ -1,0 +1,121 @@
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { config } from "./config.js";
+import {
+  assertDeltaSanity,
+  computeDelta,
+  createDistanceGrid,
+  resampleTelemetry,
+} from "./processing.js";
+import {
+  getJson,
+  lapTimesSchema,
+  selectBestLap,
+  telemetrySchema,
+} from "./source.js";
+import { writeJsonAtomically } from "./storage.js";
+
+const [driverA, driverB] = config.drivers;
+
+async function loadDriver(driver: string) {
+  const laps = await getJson(`${driver}/laptimes.json`, lapTimesSchema);
+  const best = selectBestLap(laps);
+
+  if (best === null) {
+    throw new Error(
+      `${driver} has no valid lap in Q1, Q2, or Q3 for ${config.year} ${config.event}.`,
+    );
+  }
+
+  const { tel } = await getJson(
+    `${driver}/${best.lap}_tel.json`,
+    telemetrySchema,
+  );
+
+  return { best, telemetry: tel };
+}
+
+const lapA = await loadDriver(driverA);
+const lapB = await loadDriver(driverB);
+
+const maximumDistance = Math.min(
+  lapA.telemetry.distance[lapA.telemetry.distance.length - 1],
+  lapB.telemetry.distance[lapB.telemetry.distance.length - 1],
+);
+const distance = createDistanceGrid(maximumDistance, config.stepMeters);
+
+if (distance.length < 2) {
+  throw new Error("The shared lap distance is too short to resample.");
+}
+
+const telemetryA = resampleTelemetry(lapA.telemetry, distance);
+const telemetryB = resampleTelemetry(lapB.telemetry, distance);
+const delta = computeDelta(telemetryA.time, telemetryB.time);
+const sanity = assertDeltaSanity(delta, lapA.best.time, lapB.best.time);
+
+const duel = {
+  schemaVersion: 1,
+  session: {
+    year: config.year,
+    event: config.eventSlug,
+    type: config.sessionCode,
+  },
+  stepMeters: config.stepMeters,
+  drivers: {
+    A: {
+      code: driverA,
+      lap: lapA.best.lap,
+      qualifyingSegment: lapA.best.qualifyingSegment,
+      lapTime: lapA.best.time,
+      compound: lapA.best.compound,
+    },
+    B: {
+      code: driverB,
+      lap: lapB.best.lap,
+      qualifyingSegment: lapB.best.qualifyingSegment,
+      lapTime: lapB.best.time,
+      compound: lapB.best.compound,
+    },
+  },
+  distance,
+  channels: {
+    A: {
+      speed: telemetryA.speed,
+      throttle: telemetryA.throttle,
+      brake: telemetryA.brake,
+      gear: telemetryA.gear,
+      time: telemetryA.time,
+    },
+    B: {
+      speed: telemetryB.speed,
+      throttle: telemetryB.throttle,
+      brake: telemetryB.brake,
+      gear: telemetryB.gear,
+      time: telemetryB.time,
+    },
+  },
+  delta,
+};
+
+const dataDirectory = fileURLToPath(new URL("../../data/", import.meta.url));
+const outputPath = join(
+  dataDirectory,
+  String(config.year),
+  config.eventSlug,
+  "duel",
+  `${driverA}-${driverB}-${config.sessionCode}.json`,
+);
+const writeResult = await writeJsonAtomically(outputPath, duel);
+
+console.log(
+  `${writeResult === "written" ? "Wrote" : "Unchanged"} ${outputPath}`,
+);
+console.log(
+  `${driverA}: ${lapA.best.qualifyingSegment} lap ${lapA.best.lap}, ${lapA.best.time.toFixed(3)} s`,
+);
+console.log(
+  `${driverB}: ${lapB.best.qualifyingSegment} lap ${lapB.best.lap}, ${lapB.best.time.toFixed(3)} s`,
+);
+console.log(
+  `Resampled ${distance.length} points at ${config.stepMeters} m; final delta ${sanity.finalDeltaSeconds.toFixed(3)} s, official ${sanity.officialDeltaSeconds.toFixed(3)} s, error ${sanity.absoluteErrorSeconds.toFixed(3)} s (limit ${sanity.toleranceSeconds} s).`,
+);
