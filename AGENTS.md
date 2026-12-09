@@ -11,6 +11,7 @@ The TypeScript/Node pipeline downloads public JSON from TracingInsights and writ
 Use npm only. Commands become runnable as the package scaffolds arrive; do not assume a script exists before its package is created.
 
 - Pipeline tests, after Stage 5: from `pipeline/`, run `npm test`.
+- Pipeline processing, after M1: from `pipeline/`, run `npm run process` to fetch/cache the configured public data and write the duel JSON under `data/`.
 - Web development server, after Stage 6: from `web/`, run `npm run dev`.
 - Quality gates, after Stage 7: from each package, run `npm run lint`, `npm run typecheck`, and `npm test`.
 
