@@ -231,6 +231,8 @@ Ideas outside v1, such as Race Replay or Strategy Explorer, belong in `docs/v2-i
 
 ## Project documents
 
+- [Project plan](./docs/planning.md)
+- [Milestones and acceptance criteria](./docs/milestones.md)
 - [Overview and PRD](./docs/01-Overview-and-PRD.docx)
 - [Business Logic and Data Contract](./docs/02-Business-Logic-and-Data-Contract.docx)
 - [Execution Plan and Starter Checklist](./docs/03-Execution-Plan-and-Starter-Checklist.docx)

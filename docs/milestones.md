@@ -1,0 +1,156 @@
+# F1 Lap Duel milestones
+
+This file tracks delivery status and acceptance criteria. The original Word
+documents include Python/Fast-F1 tasks; those tasks are replaced by the
+approved TypeScript/Node and TracingInsights direction. No week-by-week dates
+are promised.
+
+## Status
+
+| Work | Status | Notes |
+| --- | --- | --- |
+| Setup Stages 0-7 | Complete | Repository, project guidance, skills, pipeline and web scaffolds, and package quality gates are in place. |
+| M0 - Foundation | Complete | Completed using the approved Node/TypeScript stack, not Colab or Python. |
+| M1 - Pipeline core | Complete | One deterministic Monaco qualifying duel is generated and checked. |
+| M2 - Contract and mini-sectors | Not started | Next milestone; awaiting approval to begin. |
+| M3 - Frontend core | Planned | Load validated project-owned data and build the core comparison view. |
+| M4 - Track map and linked interaction | Planned | Add the mini-sector SVG map and shared chart/map interaction. |
+| M5 - Race recap and result page | Planned | Requires verified race facts and an approved, affordable generation approach. |
+| M6 - Polish and launch | Planned | Accessibility, responsive polish, measured performance, and deployment decision. |
+
+## Setup Stages 0-7 - Complete
+
+- Confirmed the local Node.js/npm environment and created the project structure.
+- Added repository instructions, the detailed README, and project skill guides.
+- Created the TypeScript/Node pipeline with source probing and fixture tests.
+- Created the Next.js web scaffold and its unofficial-project disclaimer.
+- Added lint, typecheck, and test commands to both packages.
+
+The web page is still a placeholder; completing its scaffold did not complete
+the frontend milestones.
+
+## M0 - Foundation - Complete
+
+The initial repository, learning setup, and first pipeline probe are in place.
+The originally suggested Python, Pandas, Colab, and Fast-F1 work was replaced by
+the project's approved Node.js, TypeScript, and TracingInsights workflow.
+
+## M1 - Pipeline core - Complete
+
+Implemented on branch `feat/m1-pipeline-core`, commit `98e7761`.
+
+- Select each driver's fastest valid qualifying lap across Q1-Q3.
+- Resample continuous telemetry and nearest-sample gear/brake on a shared
+  5-meter grid ending at the shorter lap.
+- Calculate delta as driver B time minus driver A time.
+- Reject output when the final delta differs from the official lap-time
+  difference by more than 0.1 seconds.
+- Cache validated source JSON locally, ignore the cache, and write project data
+  atomically and idempotently.
+- Add offline tests for lap selection, schema shape, resampling, delta, and
+  atomic storage.
+- Generate `data/2024/monaco/duel/NOR-VER-Q.json`.
+
+**Verified result:** NOR Q3 lap 26 (70.542 s), VER Q3 lap 24 (70.567 s), 657
+resampled points, and 0.054 s final-delta error against the 0.1 s limit. The
+file is 147,945 bytes uncompressed and 40,507 bytes gzip-compressed. A repeated
+run left the file unchanged.
+
+**Not included in M1:** the full website contract, track coordinates,
+mini-sectors, official sector results, session index, and website data loading.
+The generated file is an intermediate, not a finished website data file.
+
+## M2 - Contract and mini-sectors - Next, not started
+
+Finalize the pipeline-to-website contract and extend the generated data in a
+bounded way.
+
+### Acceptance criteria
+
+- Define and document the versioned duel JSON shape, including `schemaVersion`,
+  session and driver metadata, aligned distance/channel arrays, delta, track
+  coordinates, mini-sectors, and verified official sector times.
+- Add a typed Zod schema and validate data before atomic publication. The web
+  package must validate the same contract when it loads data.
+- Compute 25 equal-distance mini-sectors by default. Record each segment's
+  winner and time gap; treat a gap under 0.005 seconds as neutral.
+- Use verified team/color data if included; handle same-team colors without
+  relying on color alone to explain a result.
+- Produce a session index only after the published-file shape and selection
+  rules are agreed.
+- Add focused offline tests for the contract and mini-sector edge cases.
+- Measure generated output and keep each comparison near the PRD target of
+  150 KiB compressed or less.
+- Preserve deterministic, atomic, idempotent output and leave existing valid
+  data untouched if processing or validation fails.
+
+The execution-plan document proposes a manually triggered GitHub Action and
+three initial sessions. The event/session set must be verified before choosing
+it, and any workflow that commits or pushes generated data requires explicit
+approval. Neither automation nor additional sessions are implemented yet.
+
+## M3 - Frontend core - Planned
+
+- Load project-owned data only and show a useful error when schema validation
+  fails.
+- Build the prepared-session and driver pickers from the published index.
+- Show lap times and the speed, throttle, brake, and gear charts using real
+  generated data.
+- Keep the comparison understandable on small screens and accessible by
+  keyboard.
+- Add tests for data loading and the page's key rendered states.
+
+Choose any chart dependency only after checking whether the existing stack
+already meets the need and getting approval before adding packages.
+
+## M4 - Track map and linked interaction - Planned
+
+- Build a responsive SVG map from verified track coordinates.
+- Color mini-sectors by winner and make neutral sectors visibly distinct.
+- Share one interaction state so chart focus/scrubbing moves the map marker and
+  map interaction identifies the corresponding chart position.
+- Keep charts LTR, support touch as well as pointer interaction, and state the
+  winner and gap in words and numbers.
+- Include the delta chart and official sector table where supported by the
+  validated data.
+
+## M5 - Race recap and result page - Planned
+
+- Verify the available public race-result facts and their source fields before
+  implementing the result page.
+- Build a facts-only recap input from validated data and maintain a fixed Arabic
+  name dictionary.
+- Validate names and numbers in the recap, retry once, then use a facts-based
+  Arabic template.
+- Store the model identifier and prompt version; generate the recap in the
+  pipeline, not on page visits.
+- Keep Arabic blocks RTL and charts LTR. Use no paid service; verify the
+  provider's current free-tier terms and ask before adding an account,
+  dependency, or service.
+
+## M6 - Polish and launch - Planned
+
+- Complete responsive layouts, loading/empty/error states, visible focus, and
+  reduced-motion behavior.
+- Check text contrast and ensure charts/maps do not use color as the only
+  explanation.
+- Add page metadata and a useful social preview if it remains in v1 scope.
+- Run the full lint, typecheck, and test commands in both packages.
+- Measure Lighthouse performance and accessibility; report the real results
+  and do not claim a score before measurement.
+- Decide on hosting only after verifying the current free plan and constraints.
+- Update the README with real run instructions, measurements, limitations, and
+  an architecture/trade-offs summary.
+- Test the deployed site on a phone if deployment is approved.
+
+## Definition of done for each milestone
+
+- The milestone's acceptance criteria are met without implementing later
+  milestone work.
+- Relevant lint, typecheck, and tests pass; tests do not depend on network
+  access.
+- Generated data passes its schema and size checks, where applicable.
+- Documentation and run instructions reflect the actual implementation.
+- No secrets, ignored caches, or partial output are included.
+- Results and limitations are reported, then work pauses for approval before
+  the next milestone.
