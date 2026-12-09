@@ -1,1 +1,221 @@
 # F1 Lap Duel
+
+**Compare two Formula 1 drivers' fastest valid laps and see where the gap changes around the circuit.**
+
+> **Unofficial project. Not affiliated with Formula 1.** This is an independent fan and portfolio project. It does not use official Formula 1 logos or assets.
+
+Repository: [mohandamged70m/WallLap](https://github.com/mohandamged70m/WallLap)
+Live demo: not deployed yet.
+
+Screenshot: not included yet; the current web page is a placeholder.
+
+## Project status
+
+This repository is an early, working scaffold. The website currently shows a responsive placeholder homepage. The pipeline has a TypeScript probe that fetches public TracingInsights JSON, a small Zod validation layer, and a fixture-based lap-selection test.
+
+| Area | Status |
+| --- | --- |
+| Pipeline source probe | Runs for 2024 Monaco Grand Prix qualifying, drivers NOR and VER |
+| Pipeline test | One fixture-based test for numeric, non-deleted lap selection |
+| Published project data | Not generated yet; `data/` contains only `.gitkeep` |
+| Web app | Next.js placeholder homepage with project title and disclaimer |
+| Telemetry and delta charts | Planned; not implemented |
+| Mini-sector track map and linked hover | Planned; not implemented |
+| Arabic recap and race results | Planned; not implemented |
+| Deployment and Lighthouse measurements | Not set up or measured |
+
+The current probe is an exploration tool, not the finished pipeline. It selects the lowest numeric lap time that is not marked deleted, fetches that lap's telemetry, and prints a short summary. It does **not** yet apply every official-validity rule, resample laps, write processed JSON, or publish a session.
+
+## Product goal
+
+Lap Duel is intended to help a fan understand who was faster and where, without requiring expert telemetry software. A user will choose a prepared session and two drivers, then see:
+
+- The fastest valid lap for each driver.
+- Speed, throttle, brake, and gear over lap distance.
+- A delta-time line showing how the gap changes.
+- An SVG circuit map colored by mini-sector winner, with a neutral treatment for ties.
+- An Arabic race recap generated once from validated facts.
+- A stable, shareable URL for a comparison.
+
+Qualifying is the default duel session because it compares one-lap pace. The race session is intended for the race result and recap page. Live timing, accounts, payments, predictions, and replay are outside v1 scope.
+
+## Current architecture
+
+The intended design is a small, static-data pipeline: download public source files once, validate and process them, then have the site read only project-owned JSON.
+
+```text
+TracingInsights public JSON
+        │
+        │ one-time fetch and processing
+        ▼
+pipeline/  ───── planned output ─────►  data/ project-owned JSON
+                                             │
+                                             │ read and validate
+                                             ▼
+                                      web/ Next.js site
+```
+
+Today, `pipeline/src/probe.ts` fetches source JSON and prints results; it does not yet write to `data/`. The web app is still a placeholder and does not load session data. The finished site must not call TracingInsights at runtime.
+
+### Main folders
+
+| Path | Purpose |
+| --- | --- |
+| `pipeline/` | TypeScript/Node source fetching and processing |
+| `web/` | Next.js App Router website |
+| `data/` | Project-owned generated JSON; currently contains only `.gitkeep` |
+| `docs/` | Product requirements, business rules, execution plan, and knowledge map |
+| `.claude/skills/` | Focused project playbooks for engineering and design work |
+
+## Data source and comparison rules
+
+The pipeline uses public JSON published by TracingInsights. The tested path layout is:
+
+```text
+https://raw.githubusercontent.com/TracingInsights/<year>/main/<Event Name>/<Session>/<DRIVER>/laptimes.json
+https://raw.githubusercontent.com/TracingInsights/<year>/main/<Event Name>/<Session>/<DRIVER>/<lap>_tel.json
+```
+
+For example, the current probe reads the 2024 Monaco Grand Prix qualifying data for NOR and VER. The website is designed to consume only the processed files produced by this project.
+
+Observed source fields include:
+
+- `laptimes.json`: arrays such as `time`, `lap`, `compound`, `s1`-`s3`, `del`, `pin`, `pout`, and `qs`.
+- `<lap>_tel.json`: `tel.time`, `speed`, `throttle`, `brake`, `gear`, `distance`, `x`, and `y`.
+- Missing values may appear as the string `"None"`; that is missing data, not a numeric value.
+
+Source data is untrusted input. The completed pipeline and website will validate their respective boundaries and report shape mismatches instead of silently inventing or substituting values.
+
+The documented comparison rules for the completed pipeline are:
+
+1. Use the fastest valid lap across qualifying rounds Q1, Q2, and Q3.
+2. A valid lap must have a time, not be deleted, have no pit-in or pit-out time, and be flagged accurate by timing data.
+3. Resample both laps on a shared 5-meter distance grid, ending at the shorter lap. Interpolate continuous channels and use nearest values for gear and brake.
+4. Compute `delta = time_B - time_A`. Positive means driver B is behind driver A.
+5. Split the circuit into 25 mini-sectors by default. A segment gap under 0.005 seconds is neutral.
+6. Validate the output before publishing it atomically; never publish partial data.
+
+These are target rules, not a claim that the current probe implements them all.
+
+## Local setup
+
+Requirements: Node.js, npm, and Git. The project was initially exercised with Node.js 24 and npm 12 on Windows; other environments have not yet been verified.
+
+Clone the repository:
+
+```bash
+git clone https://github.com/mohandamged70m/WallLap.git
+cd WallLap
+```
+
+Install and test the pipeline:
+
+```bash
+cd pipeline
+npm ci
+npm test
+```
+
+Run the probe separately when you want to check the live TracingInsights source. This command needs network access and uses the event and drivers configured in `src/config.ts`:
+
+```bash
+npm run probe
+```
+
+Run the website in a second terminal:
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+Open `http://localhost:3000`. The current page is a placeholder, not a duel viewer.
+
+## Available checks
+
+Run package commands from that package's directory. There is no root-level workspace or monorepo tooling.
+
+| Package | Command | What it does |
+| --- | --- | --- |
+| `pipeline/` | `npm test` | Runs Vitest tests; tests use local fixtures and do not fetch the network |
+| `pipeline/` | `npm exec -- tsc --noEmit` | Runs the TypeScript compiler without emitting files |
+| `pipeline/` | `npm run probe` | Fetches the configured live source data and prints a probe summary |
+| `web/` | `npm run lint` | Runs ESLint |
+| `web/` | `npm exec -- tsc --noEmit` | Runs the TypeScript compiler without emitting files |
+| `web/` | `npm run dev` | Starts the Next.js development server |
+
+The web package also contains `npm run build` and `npm start`; these have not been verified yet. The consistent `lint`, `typecheck`, and `test` scripts for both packages are planned for Stage 7. Do not assume a script exists until it is added to that package's `package.json`.
+
+### Verification snapshot
+
+Checks run during scaffold work:
+
+- Pipeline `npm test`: 1 test passed.
+- Pipeline and web TypeScript checks with `npm exec -- tsc --noEmit`: passed.
+- Web `npm run lint`: passed.
+- Local homepage response: HTTP 200, with the project name and disclaimer present.
+- Initial npm install audits reported 0 vulnerabilities. This is a point-in-time result, not a guarantee about future installs.
+
+Lighthouse performance and accessibility scores have not been measured.
+
+## Design and engineering decisions
+
+### Compute once, serve project-owned data
+
+Formula 1 sessions are historical data, so the intended pipeline fetches and processes them ahead of time. This avoids a live dependency on the source provider when a visitor opens the site and keeps the production website lightweight.
+
+### Use a shared distance grid
+
+Two cars' telemetry samples do not necessarily occur at the same distances. Resampling onto the same grid will make channel and delta comparisons meaningful. The documented interval is 5 meters; this processing is not implemented yet.
+
+### Keep tests offline
+
+Network requests belong in the exploratory probe or the pipeline run, not unit tests. Tests should use small fixtures so they are repeatable and do not fail when a source URL is unavailable.
+
+### Validate the recap
+
+The planned Arabic recap receives a facts-only JSON input. Names and numbers will be validated against those facts; generation will retry once and then use a facts-based template. Recaps are generated in the pipeline, not on page visits.
+
+### Measure before claiming
+
+The target is a fast mobile experience and roughly 150 KB compressed per comparison file. Actual file sizes, Lighthouse scores, and broader data coverage have not been measured yet.
+
+## Arabic recap and secrets
+
+The recap is a planned feature, not currently connected to Gemini. When it is implemented:
+
+- Send only validated facts to the model.
+- Use a repository-owned Arabic name dictionary.
+- Target 120-180 words in three short paragraphs, with no unsupported causes or speculation.
+- Validate names and numbers, retry once, and fall back to a facts-based template.
+- Record the model identifier and prompt version.
+- Read API keys from local environment configuration. Never commit `.env.local` or a real key; keep `.env.example` free of secrets.
+
+No paid service or account is part of the current scaffold. Check the current free-tier terms before choosing any external service.
+
+## Roadmap
+
+The v1 roadmap follows the project execution plan:
+
+1. **Pipeline core:** implement full valid-lap selection, resampling, delta computation, and the lap-time sanity check.
+2. **Mini-sectors and contract:** complete the versioned JSON schema, mini-sector results, fixture tests, and safe session publishing.
+3. **Frontend core:** load prepared data, add session and driver selection, and render telemetry and delta charts.
+4. **Track map and linked interaction:** draw the SVG track, color mini-sectors, and synchronize chart/map hover or touch scrubbing.
+5. **Recap and result page:** generate and validate the Arabic recap from race facts, with the template fallback.
+6. **Polish and launch:** refine responsive and accessible states, measure performance, and complete portfolio documentation.
+
+Ideas outside v1, such as Race Replay or Strategy Explorer, belong in `docs/v2-ideas.md` and require approval before implementation.
+
+## Project documents
+
+- [Overview and PRD](./docs/01-Overview-and-PRD.docx)
+- [Business Logic and Data Contract](./docs/02-Business-Logic-and-Data-Contract.docx)
+- [Execution Plan and Starter Checklist](./docs/03-Execution-Plan-and-Starter-Checklist.docx)
+- [Knowledge Map and Portfolio Plan](./docs/04-Knowledge-Map-and-Portfolio-Plan.docx)
+
+The Word documents contain some earlier Python/Fast-F1 planning. The current project direction is TypeScript on Node using TracingInsights public JSON; do not add Python or Fast-F1.
+
+## Credits and disclaimer
+
+Data source: public JSON files published by **TracingInsights**. This project is unofficial, independently made, and **not affiliated with Formula 1**. It uses no official Formula 1 logos or assets.
