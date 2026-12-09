@@ -113,6 +113,8 @@ Install and test the pipeline:
 ```bash
 cd pipeline
 npm ci
+npm run lint
+npm run typecheck
 npm test
 ```
 
@@ -127,6 +129,9 @@ Run the website in a second terminal:
 ```bash
 cd web
 npm ci
+npm run lint
+npm run typecheck
+npm test
 npm run dev
 ```
 
@@ -138,24 +143,29 @@ Run package commands from that package's directory. There is no root-level works
 
 | Package | Command | What it does |
 | --- | --- | --- |
+| `pipeline/` | `npm run lint` | Checks pipeline source and tests with ESLint and TypeScript-ESLint recommended rules |
+| `pipeline/` | `npm run typecheck` | Type-checks pipeline source and tests without emitting files |
 | `pipeline/` | `npm test` | Runs Vitest tests; tests use local fixtures and do not fetch the network |
-| `pipeline/` | `npm exec -- tsc --noEmit` | Runs the TypeScript compiler without emitting files |
 | `pipeline/` | `npm run probe` | Fetches the configured live source data and prints a probe summary |
 | `web/` | `npm run lint` | Runs ESLint |
-| `web/` | `npm exec -- tsc --noEmit` | Runs the TypeScript compiler without emitting files |
+| `web/` | `npm run typecheck` | Runs the TypeScript compiler without emitting files |
+| `web/` | `npm test` | Runs Vitest tests, including a server-rendered homepage check |
 | `web/` | `npm run dev` | Starts the Next.js development server |
 
-The web package also contains `npm run build` and `npm start`; these have not been verified yet. The consistent `lint`, `typecheck`, and `test` scripts for both packages are planned for Stage 7. Do not assume a script exists until it is added to that package's `package.json`.
+Both packages provide `lint`, `typecheck`, and `test` scripts. The pipeline uses TypeScript 6.0.3 to stay within the declared support range of TypeScript-ESLint. The web package also contains `npm run build` and `npm start`; these have not been verified yet.
 
 ### Verification snapshot
 
 Checks run during scaffold work:
 
+- Pipeline `npm run lint`: passed.
+- Pipeline `npm run typecheck`: passed.
 - Pipeline `npm test`: 1 test passed.
-- Pipeline and web TypeScript checks with `npm exec -- tsc --noEmit`: passed.
 - Web `npm run lint`: passed.
+- Web `npm run typecheck`: passed.
+- Web `npm test`: 1 test passed; the test checks rendered page landmarks, telemetry label, project name, and disclaimer.
 - Local homepage response: HTTP 200, with the project name and disclaimer present.
-- Initial npm install audits reported 0 vulnerabilities. This is a point-in-time result, not a guarantee about future installs.
+- `npm audit` in both package directories: 0 vulnerabilities at the time of this check. This is a point-in-time result, not a guarantee about future installs.
 
 Lighthouse performance and accessibility scores have not been measured.
 
