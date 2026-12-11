@@ -49,8 +49,9 @@ affiliated with Formula 1.
   before pushing. No content conflicts occurred.
 - M4 was merged locally into `main` without a pull request (merge commit
   `de12b07`) and pushed with its branch, following the M3 pattern.
-- M5 is implemented on `feat/m5-recap-result` (created from `main`); it has
-  not been merged or pushed yet. Decisions recorded during M5: Jolpica for
+- M5 was merged into `main` via GitHub pull request #2 (merge commit
+  `25b0696`); the local merge commit had an identical tree and was replaced
+  by the remote PR merge. Decisions recorded during M5: Jolpica for
   classification facts; deterministic Arabic template recap (no model/API
   key), chosen over a Gemini free-tier integration.
 - The homepage, `/duel/2024-monaco-q`, and `/race/2024-monaco-q` now load real
@@ -192,8 +193,7 @@ Both schemas are strict, so an unmirrored new field fails a test on each side.
    one event.
 4. **Verify a cold-cache network run** and record the real source-to-output
    behavior without the local cache.
-5. **M5 is implemented** on `feat/m5-recap-result`; review the diff and gates
-   before merging and pushing.
+5. **M5 is landed** via PR #2; the next branch is `feat/m6-polish-launch`.
 
 ## Where to look
 
