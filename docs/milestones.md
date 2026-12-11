@@ -16,7 +16,7 @@ are promised.
 | M3 - Frontend core | Complete | The site lists prepared sessions, validates published data, and renders lap times plus four telemetry charts. |
 | M4 - Track map and linked interaction | Complete | SVG mini-sector track map, delta chart, official sector table, and one shared scrub state across map and charts. |
 | M5 - Race recap and result page | Complete | Jolpica classification facts, validated result file, facts-only Arabic template recap, and RTL result page. |
-| M6 - Polish and launch | Code complete; deployment pending owner decision | Lighthouse 100/100/100 on all pages, contrast measured, metadata/social preview added; hosting decision presented to owner. |
+| M6 - Polish and launch | Complete; Vercel deployment pending owner repo connection | Lighthouse 100/100/100 on all pages, contrast measured, metadata/social preview added; Vercel chosen. |
 
 ## Setup Stages 0-7 - Complete
 
@@ -227,7 +227,7 @@ returned 403 during development; the shared fetcher now retries transient
 favor of the deterministic template), a second prepared event, deployment,
 and Lighthouse measurements (M6).
 
-## M6 - Polish and launch - Code complete (deployment pending owner decision)
+## M6 - Polish and launch - Complete (Vercel deployment pending owner action)
 
 Implemented on branch `feat/m6-polish-launch`. The code scope below is done
 and measured; the hosting decision is presented to the project owner and can
@@ -253,9 +253,13 @@ only be executed with their hosting account.
 - Ran the full gates in both packages (lint, typecheck, tests) and a fresh
   `npm audit`: 0 vulnerabilities in pipeline and web.
 - Added a real production screenshot to the README (`docs/assets/`).
-- Not yet done, by design: choosing/deploying to a host requires the owner's
-  account. Options and current free-plan constraints are presented with the
-  M6 completion report; on-phone testing follows deployment.
+- Deployment decision (owner, M6 completion): **Vercel free Hobby** — native
+  Next.js support for Cache Components/PPR with no code changes. Remaining
+  owner steps: connect `mohandamged70m/WallLap` in the Vercel dashboard with
+  Root Directory `web/` (the repo-root `data/` JSON is read at build, so the
+  full repo clone is required), deploy, set `NEXT_PUBLIC_SITE_URL` to the
+  assigned domain, redeploy, and test on a phone. The agent cannot access the
+  owner's hosting account.
 
 ## Definition of done for each milestone
 

@@ -31,9 +31,10 @@ template recap validated against a fixed name dictionary, and the RTL result
 page. The owner chose the deterministic template over a model service, so no
 API key or account is involved.
 
-The remaining M6 step is the owner's hosting/deployment decision (the site
-is deploy-ready; `NEXT_PUBLIC_SITE_URL` should be set to the deployed
-origin), followed by on-phone testing of the deployed site. See
+Deployment decision: Vercel free Hobby (native Next.js support, no code
+changes). Remaining owner steps: connect the repo in the Vercel dashboard
+with Root Directory `web/`, deploy, set `NEXT_PUBLIC_SITE_URL` to the
+assigned domain, redeploy, and test on a phone. See
 [milestones.md](./milestones.md) for completed work, acceptance criteria, and
 the remaining sequence.
 

@@ -5,7 +5,7 @@
 > **Unofficial project. Not affiliated with Formula 1.** This is an independent fan and portfolio project. It does not use official Formula 1 logos or assets.
 
 Repository: [mohandamged70m/WallLap](https://github.com/mohandamged70m/WallLap)
-Live demo: not deployed yet. Deployment is the remaining M6 decision (see the milestones doc); set `NEXT_PUBLIC_SITE_URL` to the deployed origin so social-preview URLs resolve absolutely.
+Live demo: deployment chosen (Vercel free Hobby) — pending connecting this repo in the Vercel dashboard with Root Directory `web/`, then setting `NEXT_PUBLIC_SITE_URL` to the assigned domain so social-preview URLs resolve absolutely. The URL will be recorded here once live.
 
 ![F1 Lap Duel comparison page: NOR vs VER at the 2024 Monaco Grand Prix qualifying, lap times 1:10.542 and 1:10.567](docs/assets/duel-comparison.jpg)
 

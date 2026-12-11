@@ -36,7 +36,7 @@ affiliated with Formula 1.
 | M3 Frontend core | Complete |
 | M4 Track map and linked interaction | Complete |
 | M5 Arabic recap and result page | Complete |
-| M6 Polish and launch | Code complete; deployment pending owner decision |
+| M6 Polish and launch | Complete; Vercel deployment pending owner repo connection |
 
 - M1, M2, M3, and M4 are merged into `main` and `main` is pushed to
   `origin/main`. The feature branches `feat/m1-pipeline-core`,
@@ -54,6 +54,13 @@ affiliated with Formula 1.
   by the remote PR merge. Decisions recorded during M5: Jolpica for
   classification facts; deterministic Arabic template recap (no model/API
   key), chosen over a Gemini free-tier integration.
+- M6 was merged locally into `main` (`1cf7d1c`) and pushed. Deployment
+  decision: **Vercel free Hobby**. Remaining step is the owner's: connect
+  `mohandamged70m/WallLap` in the Vercel dashboard with Root Directory
+  `web/`, deploy, then set `NEXT_PUBLIC_SITE_URL` to the assigned domain and
+  redeploy. The pipeline package is not needed at deploy time; committed
+  `data/` JSON is read at build. Send the live URL back to record it in the
+  README and test on a phone.
 - The homepage, `/duel/2024-monaco-q`, and `/race/2024-monaco-q` now load real
   generated data, including track map, delta chart, linked scrubbing, race
   classification, and the Arabic recap.
@@ -195,19 +202,18 @@ Both schemas are strict, so an unmirrored new field fails a test on each side.
 
 ## Suggested next steps
 
-1. **Deployment decision:** choose a free hosting plan, deploy, set
-   `NEXT_PUBLIC_SITE_URL` to the deployed origin, and test on a phone. The
-   M6 code scope (metadata, social preview, heading order, measurements) is
-   implemented on `feat/m6-polish-launch`.
+1. **Deploy on Vercel (owner action):** connect the repo with Root Directory
+   `web/`, deploy the default Next.js build, set `NEXT_PUBLIC_SITE_URL` to
+   the assigned domain, redeploy, then test on a phone. M6 code is landed on
+   `main`.
 2. **Decide the team-color mapping** with contrast checks; never rely on color
    alone.
 3. **Add a second prepared session** to prove the index and picker shapes beyond
    one event.
 4. **Verify a cold-cache network run** and record the real source-to-output
    behavior without the local cache.
-5. **M5 is landed** via PR #2. **M6 code is implemented** on
-   `feat/m6-polish-launch`; review before merging/pushing, then make the
-   deployment decision.
+5. **M5 is landed** via PR #2. **M6 is landed** via local merge `1cf7d1c`;
+   deployment on Vercel is the only remaining step.
 
 ## Where to look
 
