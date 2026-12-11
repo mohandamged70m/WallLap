@@ -7,7 +7,10 @@ import {
   DataError,
   findSession,
   loadDuel,
+  loadRaceResult,
+  loadRecap,
   loadSessionIndex,
+  raceFilePaths,
   resolveDuelPath,
   sessionSlug,
 } from "../lib/data";
@@ -94,5 +97,38 @@ describe("prepared project data", () => {
     await expect(loadSessionIndex(directory)).rejects.toThrow(
       /does not match the expected shape/,
     );
+  });
+
+  it("loads the published race result and Arabic recap", async () => {
+    const index = await loadSessionIndex();
+    const entry = index.sessions[0];
+
+    expect(raceFilePaths(entry)).toEqual({
+      resultPath: "2024/monaco/race/result.json",
+      recapPath: "2024/monaco/race/recap_ar.json",
+    });
+
+    const result = await loadRaceResult(entry);
+    const recap = await loadRecap(entry);
+
+    expect(result.results[0].code).toBe("LEC");
+    expect(result.year).toBe(entry.year);
+    expect(recap.paragraphs).toHaveLength(3);
+    expect(recap.eventName).toBe(entry.eventName);
+  });
+
+  it("rejects race paths that cannot be derived from the duel path", () => {
+    const entry = {
+      year: 2024,
+      event: "monaco",
+      eventName: "Monaco Grand Prix",
+      type: "Q",
+      sessionName: "Qualifying",
+      drivers: ["NOR", "VER"],
+      duelPath: "2024/monaco/NOR-VER-Q.json",
+    } as SessionEntry;
+
+    expect(() => raceFilePaths(entry)).toThrow(DataError);
+    expect(() => raceFilePaths(entry)).toThrow(/Cannot derive race file paths/);
   });
 });

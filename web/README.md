@@ -20,6 +20,9 @@ Run `npm run process` in `pipeline/` before `dev` or `build` so
 - `/` lists prepared sessions from `data/index.json`.
 - `/duel/[slug]` validates and renders one duel. Slugs are built from the year,
   event slug, and session type, for example `2024-monaco-q`.
+- `/race/[slug]` validates and renders the race classification plus the Arabic
+  recap for the same event. Race files are derived from the duel path
+  (`{year}/{event}/race/result.json` and `recap_ar.json`).
 
 `lib/contract.ts` is the website copy of the versioned duel and session-index
 schemas. Keep it in sync with `pipeline/src/contract.ts`. The tests validate both
