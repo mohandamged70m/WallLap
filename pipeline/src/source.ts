@@ -16,11 +16,15 @@ const lapArrayKeys = [
   "time",
   "lap",
   "compound",
+  "s1",
+  "s2",
+  "s3",
   "del",
   "pin",
   "pout",
   "iacc",
   "qs",
+  "team",
 ] as const;
 
 export const lapTimesSchema = z
@@ -28,11 +32,15 @@ export const lapTimesSchema = z
     time: z.array(z.union([z.number().positive(), missingValueSchema])),
     lap: z.array(z.union([z.number().int().positive(), missingValueSchema])),
     compound: z.array(z.union([z.string(), z.null()])),
+    s1: z.array(z.union([z.number().positive(), missingValueSchema])),
+    s2: z.array(z.union([z.number().positive(), missingValueSchema])),
+    s3: z.array(z.union([z.number().positive(), missingValueSchema])),
     del: z.array(z.union([z.boolean(), missingValueSchema])),
     pin: z.array(z.union([z.number().nonnegative(), missingValueSchema])),
     pout: z.array(z.union([z.number().nonnegative(), missingValueSchema])),
     iacc: z.array(z.union([z.boolean(), missingValueSchema])),
     qs: z.array(qualifyingSegmentSchema),
+    team: z.array(z.union([z.string(), z.null()])),
   })
   .superRefine((laps, context) => {
     const expectedLength = laps.time.length;
@@ -107,6 +115,8 @@ export type BestLap = {
   lap: number;
   qualifyingSegment: QualifyingSegment;
   compound: string | null;
+  team: string | null;
+  sectors: [number, number, number];
 };
 
 const cacheDirectory = fileURLToPath(new URL("../.cache/", import.meta.url));
@@ -171,8 +181,10 @@ async function readCachedJson<T>(
   };
 }
 
+type BestLapCandidate = Omit<BestLap, "team" | "sectors"> & { index: number };
+
 export function selectBestLap(laps: LapTimes): BestLap | null {
-  let best: BestLap | null = null;
+  let best: BestLapCandidate | null = null;
 
   for (let index = 0; index < laps.time.length; index += 1) {
     const time = laps.time[index];
@@ -200,6 +212,7 @@ export function selectBestLap(laps: LapTimes): BestLap | null {
 
     if (best === null || time < best.time) {
       best = {
+        index,
         time,
         lap,
         qualifyingSegment,
@@ -208,7 +221,32 @@ export function selectBestLap(laps: LapTimes): BestLap | null {
     }
   }
 
-  return best;
+  if (best === null) {
+    return null;
+  }
+
+  const [s1, s2, s3] = [
+    laps.s1[best.index],
+    laps.s2[best.index],
+    laps.s3[best.index],
+  ];
+
+  if (typeof s1 !== "number" || typeof s2 !== "number" || typeof s3 !== "number") {
+    throw new Error(
+      `Missing official sector times for ${best.lap} (${best.qualifyingSegment}).`,
+    );
+  }
+
+  const team = laps.team[best.index];
+
+  return {
+    time: best.time,
+    lap: best.lap,
+    qualifyingSegment: best.qualifyingSegment,
+    compound: best.compound,
+    team: typeof team === "string" ? team : null,
+    sectors: [s1, s2, s3],
+  };
 }
 
 export async function getJson<T>(

@@ -163,6 +163,67 @@ export function computeDelta(timeA: number[], timeB: number[]): number[] {
   });
 }
 
+export type MiniSector = {
+  start: number;
+  end: number;
+  winner: "A" | "B" | null;
+  gap: number;
+};
+
+export function computeMiniSectors(
+  distance: number[],
+  timeA: number[],
+  timeB: number[],
+  segmentCount = 25,
+  tieThresholdSeconds = 0.005,
+): MiniSector[] {
+  if (distance.length < 2) {
+    throw new Error("Mini-sectors need at least two distance points.");
+  }
+
+  if (timeA.length !== distance.length || timeB.length !== distance.length) {
+    throw new Error("Time arrays must match the distance array length.");
+  }
+
+  if (!Number.isInteger(segmentCount) || segmentCount <= 0) {
+    throw new Error("Mini-sector count must be a positive integer.");
+  }
+
+  if (!Number.isFinite(tieThresholdSeconds) || tieThresholdSeconds < 0) {
+    throw new Error("Tie threshold must be a finite, non-negative number.");
+  }
+
+  for (let index = 1; index < distance.length; index += 1) {
+    if (distance[index] <= distance[index - 1]) {
+      throw new Error("Distance values must be strictly increasing.");
+    }
+  }
+
+  const totalDistance = distance[distance.length - 1];
+
+  if (!(totalDistance > 0)) {
+    throw new Error("Mini-sectors need a positive total distance.");
+  }
+
+  const elapsed = (times: number[], start: number, end: number) =>
+    sampleLinear(distance, times, end) - sampleLinear(distance, times, start);
+
+  return Array.from({ length: segmentCount }, (_, index) => {
+    const start = (totalDistance * index) / segmentCount;
+    const end =
+      index === segmentCount - 1
+        ? totalDistance
+        : (totalDistance * (index + 1)) / segmentCount;
+    const difference =
+      elapsed(timeB, start, end) - elapsed(timeA, start, end);
+    const gap = Math.abs(difference);
+    const winner =
+      gap < tieThresholdSeconds ? null : difference > 0 ? "A" : "B";
+
+    return { start, end, winner, gap };
+  });
+}
+
 export function assertDeltaSanity(
   delta: number[],
   lapTimeA: number,

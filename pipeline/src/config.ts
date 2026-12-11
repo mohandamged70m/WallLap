@@ -9,6 +9,8 @@ export const config = {
   eventSlug: "monaco",
   sessionCode: "Q",
   stepMeters: 5,
+  miniSectorCount: 25,
+  tieThresholdSeconds: 0.005,
   drivers: ["NOR", "VER"] as const,
 };
 
