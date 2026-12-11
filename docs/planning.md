@@ -15,7 +15,7 @@ understandable to another developer.
 
 ## Current status
 
-The project has completed setup Stages 0-7 and milestones M1, M2, M3, and M4.
+The project has completed setup Stages 0-7 and milestones M1 through M5.
 M1 selects each driver's fastest valid qualifying lap, resamples telemetry,
 computes delta, and writes one project-owned JSON file. M2 finalizes the
 versioned contract, adds mini-sectors, track coordinates, and official sector
@@ -24,10 +24,14 @@ a validated session index and adds the first real frontend: a session list,
 driver pickers, lap times, and speed/throttle/brake/gear charts built from
 project-owned data. M4 adds the mini-sector SVG track map, delta chart,
 official sector table, and one shared scrub marker linking map and charts.
+M5 adds the Jolpica-backed race classification facts, a facts-only Arabic
+template recap validated against a fixed name dictionary, and the RTL result
+page. The owner chose the deterministic template over a model service, so no
+API key or account is involved.
 
-The next milestone is M5 (Arabic recap and result page), which has not
-started. See [milestones.md](./milestones.md) for completed work, acceptance
-criteria, and the remaining sequence.
+The next milestone is M6 (polish and launch), which has not started. See
+[milestones.md](./milestones.md) for completed work, acceptance criteria, and
+the remaining sequence.
 
 ## V1 scope
 

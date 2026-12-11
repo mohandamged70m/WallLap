@@ -17,13 +17,14 @@ This repository now has a working pipeline and comparison view. The TypeScript p
 | --- | --- |
 | Pipeline source probe | Runs for 2024 Monaco Grand Prix qualifying, drivers NOR and VER |
 | Pipeline core | M4 implemented: versioned contracts, track coordinates, mini-sectors, official sectors, session index, and pre-publish validation |
-| Pipeline tests | 35 fixture-based tests across lap selection, resampling, delta, mini-sectors, contract validation, index updates, and atomic writes |
+| Pipeline tests | 44 fixture-based tests across lap selection, resampling, delta, mini-sectors, contracts, index updates, race results, recap generation, and atomic writes |
 | Generated project data | `data/index.json` plus one duel file at `data/2024/monaco/duel/NOR-VER-Q.json` |
 | Website data loading | Validates the published index and duel; explains missing or invalid data with a recovery message |
 | Comparison view | Session list, driver pickers, lap times, official gap, track map, delta chart, official sectors, and four SVG telemetry charts |
 | Delta chart | Implemented: cumulative delta relative to the displayed driver order, with a zero line and sign legend |
 | Mini-sector track map and linked scrubbing | Implemented: 25 colored sectors plus one shared marker across map and all charts |
-| Arabic recap and race results | Planned; not implemented |
+| Race result page | Implemented: 20-entry classification from validated Jolpica facts |
+| Arabic recap | Implemented: deterministic facts-only template (159 words for Monaco 2024), validated names/numbers, RTL block |
 | Deployment and Lighthouse measurements | Not set up or measured |
 
 The Stage 5 `probe` remains an exploration command. The `process` command applies the documented valid-lap rules, resamples both telemetry sets, computes delta and mini-sectors, validates the full duel contract, writes the duel atomically, then upserts the session index. The site does not call TracingInsights at runtime.
@@ -79,6 +80,8 @@ https://raw.githubusercontent.com/TracingInsights/<year>/main/<Event Name>/<Sess
 ```
 
 For example, the current probe reads the 2024 Monaco Grand Prix qualifying data for NOR and VER. The website is designed to consume only the processed files produced by this project.
+
+Race classification facts (finishing order, grid, laps, status, points, gaps, fastest laps) come from the free Jolpica Ergast-compatible API (`https://api.jolpi.ca/ergast/f1/<year>/<round>/results.json`, round resolved from the season list by race name). Responses are cached in the ignored pipeline cache and normalized into `data/<year>/<event>/race/result.json`. TracingInsights publishes no classification, and deriving one from lap files would be fragile for lapped cars and early retirements.
 
 Observed source fields include:
 
@@ -168,19 +171,19 @@ Both packages provide `lint`, `typecheck`, and `test` scripts. The pipeline uses
 
 ### Verification snapshot
 
-Checks run during M4, using the existing local source cache rather than a fresh network fetch:
+Checks run during M5, using the existing local source cache rather than a fresh network fetch (the first M5 run fetched Jolpica season and results responses, which are now cached):
 
 - Pipeline `npm run lint`: passed.
 - Pipeline `npm run typecheck`: passed.
-- Pipeline `npm test`: 35 tests passed across 5 test files.
+- Pipeline `npm test`: 44 tests passed across 7 test files.
 - Web `npm run lint`: passed.
 - Web `npm run typecheck`: passed.
-- Web `npm test`: 32 tests passed across 5 files; they cover the two contracts, data loading, session listing, chart and track geometry, and the comparison markup.
+- Web `npm test`: 42 tests passed across 6 files; they cover the contracts (duel, index, result, recap), data loading, session listing, chart and track geometry, and the comparison and race-result markup.
 - Web `npm run build`: passed. `/` and `/duel/2024-monaco-q` are prerendered; `/duel/[slug]` has a static shell and a dynamic fallback that calls `notFound()` for unknown sessions.
-- Pipeline `npm run process`: selected NOR Q3 lap 26 (70.542 s) and VER Q3 lap 24 (70.567 s), resampled 657 points, produced 25 mini-sectors (5 neutral), and reported a final telemetry delta of -0.029 s against an official +0.025 s (0.054 s error, below the 0.1 s limit). It wrote `data/2024/monaco/duel/NOR-VER-Q.json` and then `data/index.json`.
+- Pipeline `npm run process`: selected NOR Q3 lap 26 (70.542 s) and VER Q3 lap 24 (70.567 s), resampled 657 points, produced 25 mini-sectors (5 neutral), and reported a final telemetry delta of -0.029 s against an official +0.025 s (0.054 s error, below the 0.1 s limit). It wrote `data/2024/monaco/duel/NOR-VER-Q.json`, then `data/index.json`, then the race result (`data/2024/monaco/race/result.json`, winner LEC) and the Arabic recap (`recap_ar.json`). A second run reported `Unchanged` for all four files.
 - Duel JSON size: 185,373 bytes uncompressed and 52,747 bytes gzip at zlib level 9, within the 150 KiB compressed target. A second run reported `Unchanged` for both files.
-- Browser check (production build): the range slider, chart pointer, and track-map pointer all move one shared marker across the map, delta chart, and four telemetry charts, with the active mini-sector highlighted and no console errors. Rendered duel page: 244,031 bytes, 82,230 bytes gzip.
-- `npm audit` reported 0 vulnerabilities at the earlier Stage 7 check; it was not re-run in M4. This is a point-in-time result, not a guarantee about future installs.
+- Browser check (production build): the range slider, chart pointer, and track-map pointer all move one shared marker across the map, delta chart, and four telemetry charts, with the active mini-sector highlighted and no console errors. Rendered duel page: 244,485 bytes, 82,455 bytes gzip. The race page (`/race/2024-monaco-q`, 30,515 bytes / 6,204 bytes gzip) shows all 20 classification rows and the Arabic recap in a computed RTL block with numbers embedded correctly.
+- `npm audit` reported 0 vulnerabilities at the earlier Stage 7 check; it was not re-run in M5. This is a point-in-time result, not a guarantee about future installs.
 
 The final-delta sign can flip when the two telemetry sets stop a few meters apart; the 0.1 s guard tolerates it, but the very end of the lap should not be over-interpreted. Lighthouse performance and accessibility scores have not been measured.
 
@@ -208,24 +211,27 @@ Network requests belong in the exploratory probe or the pipeline run, not unit t
 
 ### Validate the recap
 
-The planned Arabic recap receives a facts-only JSON input. Names and numbers will be validated against those facts; generation will retry once and then use a facts-based template. Recaps are generated in the pipeline, not on page visits.
+The Arabic recap receives validated race facts only. Names come from a fixed repository dictionary and every number is checked against the facts before anything is published; generation happens in the pipeline, not on page visits. The project owner chose a deterministic template generator over a model service for M5 (see below), so no API key is involved.
+
+### Take classification facts from Jolpica
+
+TracingInsights is the telemetry source, but it publishes no race classification. Deriving finishing order from `session_laptimes.json` would be fragile for lapped cars and lap-0 retirements, so classification facts come from the free Jolpica Ergast-compatible API (no key), are cached like other sources, and are normalized into the strict result contract. Jolpica intermittently returned 403s during development; the shared fetcher retries transient 403/429/5xx responses with backoff.
 
 ### Measure before claiming
 
-The target is a fast mobile experience and roughly 150 KB compressed per comparison file. The current duel file is 52,747 bytes gzip and the rendered duel page is 82,230 bytes gzip, but Lighthouse scores and broader data coverage have not been measured yet.
+The target is a fast mobile experience and roughly 150 KB compressed per comparison file. The current duel file is 52,747 bytes gzip, the rendered duel page is 82,455 bytes gzip, and the race page is 6,204 bytes gzip, but Lighthouse scores and broader data coverage have not been measured yet.
 
 ## Arabic recap and secrets
 
-The recap is a planned feature, not currently connected to Gemini. When it is implemented:
+The recap is implemented as a deterministic facts-based template in the pipeline (`generator: "template"`, `templateVersion: 1`):
 
-- Send only validated facts to the model.
-- Use a repository-owned Arabic name dictionary.
-- Target 120-180 words in three short paragraphs, with no unsupported causes or speculation.
-- Validate names and numbers, retry once, and fall back to a facts-based template.
-- Record the model identifier and prompt version.
-- Read API keys from local environment configuration. Never commit `.env.local` or a real key; keep `.env.example` free of secrets.
+- Facts come only from the validated classification (`result.json`).
+- Driver, constructor, and event names come from the fixed repository dictionary in `pipeline/src/arabic-names.ts`; a missing name fails the run instead of inventing a transliteration.
+- Output is three paragraphs targeting 120-180 words (Monaco 2024: 159 words), neutral Modern Standard Arabic, with no causes or speculation.
+- Every number and name is validated against the facts before publishing; unsupported content fails the pipeline run.
+- The generated `recap_ar.json` is stored next to the result file and rendered in an RTL block; charts remain LTR.
 
-No paid service or account is part of the current scaffold. Check the current free-tier terms before choosing any external service.
+A model-generated variant was considered for M5 and deliberately not adopted: Gemini's free tier exists but needs an account/API key and has limited rates. No paid service, account, or API key is part of the project, and `.env.example` needs no secret values. Any future provider still requires approval and current-terms verification before use.
 
 ## Roadmap
 
@@ -235,8 +241,8 @@ The v1 roadmap follows the project execution plan:
 2. **Mini-sectors and contract (M2):** complete; versioned schema, track coordinates, mini-sector results, official sectors, output validation, and website schema mirror.
 3. **Frontend core (M3):** complete; the site lists prepared sessions, validates the published index and duel, offers driver pickers, and renders lap times plus speed/throttle/brake/gear charts.
 4. **Track map and linked interaction (M4):** complete; SVG track colored by mini-sector, delta chart, official sector table, and one shared scrub marker across map and charts.
-5. **Recap and result page (M5):** next; generate and validate the Arabic recap from race facts, with the template fallback.
-6. **Polish and launch:** refine responsive and accessible states, measure performance, and complete portfolio documentation.
+5. **Recap and result page (M5):** complete; Jolpica classification facts, validated result file, facts-only Arabic template recap, and RTL result page.
+6. **Polish and launch (M6):** next; refine responsive and accessible states, measure performance, and complete portfolio documentation.
 
 Ideas outside v1, such as Race Replay or Strategy Explorer, belong in `docs/v2-ideas.md` and require approval before implementation.
 
