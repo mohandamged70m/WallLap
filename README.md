@@ -11,18 +11,18 @@ Screenshot: not included yet.
 
 ## Project status
 
-This repository now has a working pipeline and comparison view. The TypeScript pipeline selects valid qualifying laps, resamples telemetry, computes delta time and 25 mini-sectors, validates the versioned duel and session-index contracts, checks the final delta against official lap times, and writes project-owned JSON. The Next.js site reads only that JSON: it lists prepared sessions and renders lap times, driver pickers, and speed/throttle/brake/gear charts with sampled data tables.
+This repository now has a working pipeline and comparison view. The TypeScript pipeline selects valid qualifying laps, resamples telemetry, computes delta time and 25 mini-sectors, validates the versioned duel and session-index contracts, checks the final delta against official lap times, and writes project-owned JSON. The Next.js site reads only that JSON: it lists prepared sessions and renders lap times, driver pickers, a mini-sector track map, a delta chart, official sector times, and speed/throttle/brake/gear charts with sampled data tables. One shared scrub marker links the map and every chart.
 
 | Area | Status |
 | --- | --- |
 | Pipeline source probe | Runs for 2024 Monaco Grand Prix qualifying, drivers NOR and VER |
-| Pipeline core | M3 implemented: versioned contracts, track coordinates, mini-sectors, official sectors, session index, and pre-publish validation |
+| Pipeline core | M4 implemented: versioned contracts, track coordinates, mini-sectors, official sectors, session index, and pre-publish validation |
 | Pipeline tests | 35 fixture-based tests across lap selection, resampling, delta, mini-sectors, contract validation, index updates, and atomic writes |
 | Generated project data | `data/index.json` plus one duel file at `data/2024/monaco/duel/NOR-VER-Q.json` |
 | Website data loading | Validates the published index and duel; explains missing or invalid data with a recovery message |
-| Comparison view | Session list, driver pickers, lap times, official gap, and four SVG telemetry charts |
-| Delta chart | Planned; the data already contains the delta series |
-| Mini-sector track map and linked hover | Planned; not implemented |
+| Comparison view | Session list, driver pickers, lap times, official gap, track map, delta chart, official sectors, and four SVG telemetry charts |
+| Delta chart | Implemented: cumulative delta relative to the displayed driver order, with a zero line and sign legend |
+| Mini-sector track map and linked scrubbing | Implemented: 25 colored sectors plus one shared marker across map and all charts |
 | Arabic recap and race results | Planned; not implemented |
 | Deployment and Lighthouse measurements | Not set up or measured |
 
@@ -168,18 +168,19 @@ Both packages provide `lint`, `typecheck`, and `test` scripts. The pipeline uses
 
 ### Verification snapshot
 
-Checks run during M3, using the existing local source cache rather than a fresh network fetch:
+Checks run during M4, using the existing local source cache rather than a fresh network fetch:
 
 - Pipeline `npm run lint`: passed.
 - Pipeline `npm run typecheck`: passed.
 - Pipeline `npm test`: 35 tests passed across 5 test files.
 - Web `npm run lint`: passed.
 - Web `npm run typecheck`: passed.
-- Web `npm test`: 25 tests passed across 5 files; they cover the two contracts, data loading, session listing, chart geometry, and the comparison markup.
+- Web `npm test`: 32 tests passed across 5 files; they cover the two contracts, data loading, session listing, chart and track geometry, and the comparison markup.
 - Web `npm run build`: passed. `/` and `/duel/2024-monaco-q` are prerendered; `/duel/[slug]` has a static shell and a dynamic fallback that calls `notFound()` for unknown sessions.
 - Pipeline `npm run process`: selected NOR Q3 lap 26 (70.542 s) and VER Q3 lap 24 (70.567 s), resampled 657 points, produced 25 mini-sectors (5 neutral), and reported a final telemetry delta of -0.029 s against an official +0.025 s (0.054 s error, below the 0.1 s limit). It wrote `data/2024/monaco/duel/NOR-VER-Q.json` and then `data/index.json`.
 - Duel JSON size: 185,373 bytes uncompressed and 52,747 bytes gzip at zlib level 9, within the 150 KiB compressed target. A second run reported `Unchanged` for both files.
-- `npm audit` reported 0 vulnerabilities at the earlier Stage 7 check; it was not re-run in M3. This is a point-in-time result, not a guarantee about future installs.
+- Browser check (production build): the range slider, chart pointer, and track-map pointer all move one shared marker across the map, delta chart, and four telemetry charts, with the active mini-sector highlighted and no console errors. Rendered duel page: 244,031 bytes, 82,230 bytes gzip.
+- `npm audit` reported 0 vulnerabilities at the earlier Stage 7 check; it was not re-run in M4. This is a point-in-time result, not a guarantee about future installs.
 
 The final-delta sign can flip when the two telemetry sets stop a few meters apart; the 0.1 s guard tolerates it, but the very end of the lap should not be over-interpreted. Lighthouse performance and accessibility scores have not been measured.
 
@@ -199,7 +200,7 @@ Two cars' telemetry samples do not necessarily occur at the same distances. Resa
 
 ### Draw charts with the existing stack
 
-M3 uses inline SVG paths, native selects, and a sampled `<details>` data table instead of adding a chart package. This keeps the $0 budget and avoids a hydration-heavy dependency while leaving linked chart/map interaction for M4. Charts are labelled, keep a left-to-right direction, and distinguish drivers with line style as well as color.
+M3/M4 use inline SVG paths, native selects, a native range slider, and sampled `<details>` data tables instead of adding a chart package. This keeps the $0 budget and avoids a hydration-heavy dependency. Charts are labelled, keep a left-to-right direction, distinguish drivers with line style as well as color, and share one scrub state so the map marker, chart cursors, and readout always describe the same distance. The displayed delta is re-signed to the chosen driver order, so "positive" always means the first displayed driver is ahead.
 
 ### Keep tests offline
 
@@ -211,7 +212,7 @@ The planned Arabic recap receives a facts-only JSON input. Names and numbers wil
 
 ### Measure before claiming
 
-The target is a fast mobile experience and roughly 150 KB compressed per comparison file. The current duel file is 52,747 bytes gzip, but Lighthouse scores and broader data coverage have not been measured yet.
+The target is a fast mobile experience and roughly 150 KB compressed per comparison file. The current duel file is 52,747 bytes gzip and the rendered duel page is 82,230 bytes gzip, but Lighthouse scores and broader data coverage have not been measured yet.
 
 ## Arabic recap and secrets
 
@@ -233,8 +234,8 @@ The v1 roadmap follows the project execution plan:
 1. **Pipeline core (M1):** complete; selects valid laps, resamples telemetry, computes delta, checks the lap-time difference, and writes one duel JSON file.
 2. **Mini-sectors and contract (M2):** complete; versioned schema, track coordinates, mini-sector results, official sectors, output validation, and website schema mirror.
 3. **Frontend core (M3):** complete; the site lists prepared sessions, validates the published index and duel, offers driver pickers, and renders lap times plus speed/throttle/brake/gear charts.
-4. **Track map and linked interaction (M4):** next; draw the SVG track, color mini-sectors, add the delta chart, and synchronize chart/map scrubbing.
-5. **Recap and result page:** generate and validate the Arabic recap from race facts, with the template fallback.
+4. **Track map and linked interaction (M4):** complete; SVG track colored by mini-sector, delta chart, official sector table, and one shared scrub marker across map and charts.
+5. **Recap and result page (M5):** next; generate and validate the Arabic recap from race facts, with the template fallback.
 6. **Polish and launch:** refine responsive and accessible states, measure performance, and complete portfolio documentation.
 
 Ideas outside v1, such as Race Replay or Strategy Explorer, belong in `docs/v2-ideas.md` and require approval before implementation.

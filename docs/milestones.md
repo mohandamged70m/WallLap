@@ -14,7 +14,7 @@ are promised.
 | M1 - Pipeline core | Complete | One deterministic Monaco qualifying duel is generated and checked. |
 | M2 - Contract and mini-sectors | Complete | Versioned contract, mini-sectors, track coordinates, and output validation are in place. |
 | M3 - Frontend core | Complete | The site lists prepared sessions, validates published data, and renders lap times plus four telemetry charts. |
-| M4 - Track map and linked interaction | Next, not started | Add the mini-sector SVG map, delta chart, and shared chart/map interaction. |
+| M4 - Track map and linked interaction | Complete | SVG mini-sector track map, delta chart, official sector table, and one shared scrub state across map and charts. |
 | M5 - Race recap and result page | Planned | Requires verified race facts and an approved, affordable generation approach. |
 | M6 - Polish and launch | Planned | Accessibility, responsive polish, measured performance, and deployment decision. |
 
@@ -149,16 +149,40 @@ end-of-lap difference.
 **Not included in M3:** the delta chart, track map, linked chart/map
 interaction, team colors, Arabic recap, and deployment.
 
-## M4 - Track map and linked interaction - Planned
+## M4 - Track map and linked interaction - Complete
 
-- Build a responsive SVG map from verified track coordinates.
-- Color mini-sectors by winner and make neutral sectors visibly distinct.
-- Share one interaction state so chart focus/scrubbing moves the map marker and
-  map interaction identifies the corresponding chart position.
-- Keep charts LTR, support touch as well as pointer interaction, and state the
-  winner and gap in words and numbers.
-- Include the delta chart and official sector table where supported by the
-  validated data.
+Implemented on branch `feat/m4-track-map`.
+
+- Built a responsive SVG track map from the validated `track.x/y` coordinates,
+  projecting all 657 samples into the viewBox with flipped Y and one path per
+  mini-sector (`buildTrackMap` in `web/lib/chart.ts`).
+- Mini-sectors are colored by the faster driver (solid blue for the first
+  displayed driver, dashed amber for the second, gray dotted for level
+  sectors), with opacity scaled by gap and the winner/gap also stated in a
+  data table. Color is never the only explanation.
+- Added the delta chart. The pipeline delta (`timeB - timeA`) is displayed
+  relative to the chosen driver order, so a positive value always means the
+  first displayed driver is ahead, including after a swap.
+- Shared one scrub state across the track map, delta chart, and all four
+  telemetry charts: pointer hover/drag on any chart or the map, plus a
+  keyboard-accessible range slider with a text readout naming the distance,
+  delta standing, and active mini-sector. Touch dragging works with vertical
+  page scroll preserved (`touch-action: pan-y`).
+- Added the official sector table (S1/S2/S3 and lap total per driver) from the
+  validated `officialSectors` data.
+- All new geometry is pure and unit-tested: track projection, segment paths,
+  nearest-sample/sector lookup, symmetric delta domain, and delta formatting.
+
+**Verified result:** 32 web tests in 5 files; lint and typecheck pass; `next
+build` passes with `/` and `/duel/2024-monaco-q` prerendered. The rendered
+duel page was checked in a real browser: slider, chart pointer, and map
+pointer all move one shared marker (cursors on all five charts, track marker,
+active sector highlight, readout), with no console errors. Rendered page:
+244,031 bytes, 82,230 bytes gzip.
+
+**Not included in M4:** team colors (still using first/second display
+colors), the Arabic recap and race result page (M5), deployment and
+Lighthouse measurements (M6).
 
 ## M5 - Race recap and result page - Planned
 

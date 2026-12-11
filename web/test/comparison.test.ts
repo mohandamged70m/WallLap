@@ -35,7 +35,8 @@ describe("comparison view", () => {
   });
 
   it("renders the four telemetry charts with a text alternative", () => {
-    expect(markup.match(/class="chart-card"/g)).toHaveLength(4);
+    // Track map + delta chart + official sectors + four channel charts.
+    expect(markup.match(/class="chart-card"/g)).toHaveLength(7);
     expect(markup).toContain("Speed");
     expect(markup).toContain("Throttle");
     expect(markup).toContain("Brake");
@@ -50,7 +51,23 @@ describe("comparison view", () => {
   });
 
   it("keeps charts left-to-right", () => {
-    expect(markup.match(/dir="ltr"/g)).toHaveLength(4);
+    // Four channel charts + delta chart + track map.
+    expect(markup.match(/dir="ltr"/g)).toHaveLength(6);
+  });
+
+  it("renders the track map, delta chart, scrubber, and official sectors", () => {
+    expect(markup).toContain("Track map");
+    expect(markup).toContain("View mini-sector data table");
+    expect(markup.match(/class="track-sector /g)).toHaveLength(25);
+    expect(markup).toContain("Start / finish");
+    expect(markup).toContain("Delta");
+    expect(markup).toContain("Positive = NOR ahead");
+    expect(markup).toContain("Negative = VER ahead");
+    expect(markup).toContain("View delta data table");
+    expect(markup).toContain('for="lap-scrub"');
+    expect(markup).toContain('id="lap-scrub"');
+    expect(markup).toContain("Position along the lap");
+    expect(markup).toContain("Official sector times");
   });
 
   it("exposes labelled keyboard controls", () => {
@@ -78,5 +95,6 @@ describe("comparison view", () => {
     );
     expect(reversed).toContain("VER (solid)");
     expect(reversed).toContain("NOR (dashed)");
+    expect(reversed).toContain("Positive = VER ahead");
   });
 });
