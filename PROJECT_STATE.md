@@ -112,7 +112,7 @@ affiliated with Formula 1.
   with a generated 1200x630 preview (`web/app/opengraph-image.tsx`),
   sequential heading order (Lighthouse accessibility 100 on all pages), and a
   real screenshot in `docs/assets/`.
-- Post-M6 premium redesign (on `feat/premium-ui-redesign`): carbon-black
+- Post-M6 premium redesign (merged into `main`, `206eecf`): carbon-black
   broadcast system — broadcaster red for the first displayed driver, silver
   dashed for the second, square corners, hairline-ruled flat sections,
   condensed display type, mono numerals, custom square scrubber thumb, and a
