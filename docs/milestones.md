@@ -12,8 +12,8 @@ are promised.
 | Setup Stages 0-7 | Complete | Repository, project guidance, skills, pipeline and web scaffolds, and package quality gates are in place. |
 | M0 - Foundation | Complete | Completed using the approved Node/TypeScript stack, not Colab or Python. |
 | M1 - Pipeline core | Complete | One deterministic Monaco qualifying duel is generated and checked. |
-| M2 - Contract and mini-sectors | Not started | Next milestone; awaiting approval to begin. |
-| M3 - Frontend core | Planned | Load validated project-owned data and build the core comparison view. |
+| M2 - Contract and mini-sectors | Complete | Versioned contract, mini-sectors, track coordinates, and output validation are in place. |
+| M3 - Frontend core | Next, not started | Load validated project-owned data and build the core comparison view. |
 | M4 - Track map and linked interaction | Planned | Add the mini-sector SVG map and shared chart/map interaction. |
 | M5 - Race recap and result page | Planned | Requires verified race facts and an approved, affordable generation approach. |
 | M6 - Polish and launch | Planned | Accessibility, responsive polish, measured performance, and deployment decision. |
@@ -60,10 +60,36 @@ run left the file unchanged.
 mini-sectors, official sector results, session index, and website data loading.
 The generated file is an intermediate, not a finished website data file.
 
-## M2 - Contract and mini-sectors - Next, not started
+## M2 - Contract and mini-sectors - Complete
 
-Finalize the pipeline-to-website contract and extend the generated data in a
-bounded way.
+Implemented on branch `feat/m2-contract-minisectors`.
+
+- Added a versioned Zod duel contract (`schemaVersion: 1`) in
+  `pipeline/src/contract.ts`, mirrored in `web/lib/contract.ts`. The pipeline
+  validates the complete object before the atomic write.
+- The generated file now includes `track` (resampled x/y), 25 equal-distance
+  `miniSectors` with a winner and an absolute gap, `officialSectors`, and the
+  source-verified `team` strings.
+- Mini-sector rule: equal-distance segments, lower elapsed time wins, and a gap
+  under 0.005 seconds is neutral. Five of the 25 segments are neutral for the
+  current duel.
+- The source schema now validates `s1`-`s3` and `team`, and reports a clear
+  error when the fastest valid lap has no official sector times.
+- Team colors are not present in the TracingInsights payload, so no color was
+  invented; team color selection remains a UI decision that needs an approved
+  mapping and a contrast check.
+- The session index (`data/index.json`) is intentionally deferred until the
+  published shape and multi-session selection rules are agreed, as the
+  acceptance criterion allows.
+- Tests: 26 pipeline tests in 4 files and 4 web tests in 2 files, including
+  validation of the generated file against the website schema and a strict
+  unknown-field check that fails when the two schemas drift.
+- Regenerated `data/2024/monaco/duel/NOR-VER-Q.json`: 185,373 bytes,
+  52,747 bytes gzip at zlib level 9, 657 points, 25 mini-sectors.
+- **Known limitation:** the shared grid ends at the shorter telemetry distance,
+  so the final telemetry delta (-0.029 s) can differ in sign from the official
+  lap-time delta (+0.025 s). The 0.054 s difference still passes the 0.1 s
+  guard, but the end-of-lap position should not be over-interpreted.
 
 ### Acceptance criteria
 
