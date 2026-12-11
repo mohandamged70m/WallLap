@@ -34,8 +34,8 @@ affiliated with Formula 1.
 | M0 Foundation, M1 Pipeline core | Complete |
 | M2 Contract and mini-sectors | Complete |
 | M3 Frontend core | Complete |
-| M4 Track map and linked interaction | Not started (next) |
-| M5 Arabic recap and result page | Not started |
+| M4 Track map and linked interaction | Complete |
+| M5 Arabic recap and result page | Not started (next) |
 | M6 Polish and launch | Not started |
 
 - M1, M2, and M3 are merged into `main` and `main` is pushed to `origin/main`.
@@ -46,8 +46,11 @@ affiliated with Formula 1.
 - Remote history note: `origin/main` had already merged the M1 pull request
   (#1) before the local merge, so the local branch was synchronized with it
   before pushing. No content conflicts occurred.
-- The homepage and `/duel/2024-monaco-q` now load real generated data. The track
-  map, delta chart, linked interaction, recap, and result page are still absent.
+- M4 is implemented on `feat/m4-track-map` (created from `main`); it has not
+  been merged or pushed yet.
+- The homepage and `/duel/2024-monaco-q` now load real generated data,
+  including the track map, delta chart, and linked scrubbing. The recap and
+  result page are still absent.
 
 ## What works
 
@@ -74,6 +77,14 @@ affiliated with Formula 1.
   official gap, and speed/throttle/brake/gear charts (`web/app`,
   `web/components`). Charts are LTR, label their axes, use solid/dashed lines as
   well as color, and provide sampled data tables in `<details>`.
+- SVG track map colored by mini-sector winner (solid/dashed/gray-dotted, gap
+  opacity, winner+gap table), delta chart re-signed to the displayed order
+  with a zero line, and an official sector table (`TrackMap`, `DeltaChart`,
+  `OfficialSectors` in `web/components/comparison.tsx`).
+- One shared scrub state (`scrubIndex`) drives pointer/touch scrubbing on the
+  map and every chart plus a keyboard range slider; marker, cursors, active
+  sector, and readout stay synchronized (`scrubHandler` in
+  `comparison.tsx`; geometry in `web/lib/chart.ts`).
 - Shared dark tokens, responsive layout, visible focus, a skip link, and
   reduced-motion handling (`web/app/globals.css`).
 
@@ -84,17 +95,21 @@ Node 24.21.0, npm 12.2.1.
 
 - Pipeline `npm test`: 35 tests passed in 5 files.
 - Pipeline `npm run lint` / `npm run typecheck`: passed.
-- Web `npm test`: 25 tests passed in 5 files.
+- Web `npm test`: 32 tests passed in 5 files.
 - Web `npm run lint` / `npm run typecheck` / `npm run build`: passed. `/` and
   `/duel/2024-monaco-q` are prerendered; unknown slugs return 404.
+- Browser check (production build, real Chromium): slider, chart pointer, and
+  track-map pointer all move one shared marker — cursors on all five charts,
+  track marker, active mini-sector, and text readout stay in sync; no console
+  errors.
 - `npm run process` (existing local cache, no fresh network fetch): NOR Q3 lap
   26 (70.542 s), VER Q3 lap 24 (70.567 s), 657 points, 25 mini-sectors (5
   neutral). Final telemetry delta -0.029 s vs official +0.025 s = 0.054 s error,
   below the 0.1 s limit.
 - Duel size: 185,373 bytes, 52,747 bytes gzip at zlib level 9. A second run
   reported `Unchanged` for both the duel and the index.
-- Rendered production duel page: 213,569 bytes, 72,143 bytes gzip, including
-  the SVG paths, sampled tables, and serialized client props.
+- Rendered production duel page: 244,031 bytes, 82,230 bytes gzip, including
+  the track-map paths, sampled tables, and serialized client props.
 - Not yet measured: Lighthouse, deployed behavior, cold-cache network run.
 
 ## Contracts v1
@@ -120,9 +135,9 @@ Both schemas are strict, so an unmirrored new field fails a test on each side.
 - The comparison view supports exactly two drivers per session. The index
   contract allows more, but `loadDuel` rejects anything other than two until the
   UI handles all pairs.
-- The delta chart, track map, team colors, and linked scrubbing are not built.
-  The chart Y/X labels shrink on very narrow screens; the sampled tables remain
-  readable alternatives.
+- Team colors are not built; the map and charts use first/second display
+  colors with line-style and text cues. The chart Y/X labels shrink on very
+  narrow screens; the sampled tables remain readable alternatives.
 - The website copy of both contracts is duplicated in `web/lib/contract.ts`.
   Tests catch drift against the generated files, but there is no shared package.
 - `"use cache"` gives build-time data a 15-minute revalidation window. If data is
@@ -134,9 +149,10 @@ Both schemas are strict, so an unmirrored new field fails a test on each side.
 - TracingInsights is unofficial and may change; the cache is ignored and
   validated, but a fresh network run was not performed in this session.
 - Team colors are not in the source payload, so no colors were invented. A
-  documented team-color mapping and contrast check are still needed for M4.
+  documented team-color mapping and contrast check are still needed before any
+  team-color work.
 - `meta.json`, `result.json`, and `recap_ar.json` do not exist yet; they depend
-  on M4/M5 decisions.
+  on M5 decisions.
 - The Word documents in `docs/` still describe Python/Fast-F1, Colab, and a
   Gemini-in-CI setup. The implemented direction is TypeScript/Node +
   TracingInsights; treat the Word docs as historical except for business rules.
@@ -147,17 +163,17 @@ Both schemas are strict, so an unmirrored new field fails a test on each side.
 
 ## Suggested next steps
 
-1. **M4:** add the responsive SVG track from `track.x/y`, color mini-sectors by
-   winner with a visible neutral treatment, add the delta chart, and share one
-   interaction state between chart and map.
+1. **M5:** verify race-result facts, build the facts-only recap input with a
+   fixed Arabic name dictionary, and generate the recap in the pipeline with
+   validation, one retry, and template fallback.
 2. **Decide the team-color mapping** with contrast checks; never rely on color
    alone.
 3. **Add a second prepared session** to prove the index and picker shapes beyond
    one event.
 4. **Verify a cold-cache network run** and record the real source-to-output
    behavior without the local cache.
-5. **M3 is landed:** merged locally into `main` and pushed; the next branch is
-   `feat/m4-track-map`.
+5. **M4 is implemented** on `feat/m4-track-map`; review the diff and gates
+   before merging and pushing.
 
 ## Where to look
 
