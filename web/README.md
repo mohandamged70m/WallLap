@@ -29,7 +29,15 @@ generated files against it and reject unknown fields, so drift fails a test.
 index and duel agree about the drivers, and converts failures into readable
 recovery messages. Its build-time reads use Next's `"use cache"` boundary.
 
-`lib/chart.ts` builds SVG paths and sampled table rows. The comparison view uses
-native selects and inline SVG rather than a chart dependency. Charts stay
-left-to-right, use solid and dashed lines in addition to color, and include
-collapsible data tables as text alternatives.
+`lib/chart.ts` builds SVG paths and sampled table rows, plus the track-map
+projection (flipped Y, one path per mini-sector), nearest-sample/sector
+lookup, a symmetric delta domain, and delta formatting. The comparison view
+uses native selects, a native range slider, and inline SVG rather than a
+chart dependency. Charts stay left-to-right, use solid and dashed lines in
+addition to color, and include collapsible data tables as text alternatives.
+
+The comparison view shares one scrub index across the track map, delta
+chart, and telemetry charts: hover or drag on any of them, or use the
+slider, and the map marker, chart cursors, active mini-sector, and readout
+move together. The displayed delta is re-signed to the chosen driver order
+so positive always means the first displayed driver is ahead.

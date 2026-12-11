@@ -512,6 +512,10 @@ body {
   border-top-style: dashed;
 }
 
+.legend-swatch-neutral {
+  border-top: 3px dotted #7d8f99;
+}
+
 .chart-frame {
   margin-top: var(--space-4);
   overflow-x: auto;
@@ -561,6 +565,101 @@ body {
   stroke-dasharray: 7 5;
 }
 
+.chart-line-delta {
+  stroke: var(--text-primary);
+}
+
+.chart-delta-zero {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+
+.chart-cursor {
+  stroke: var(--text-primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+  opacity: 0.85;
+}
+
+.chart-marker {
+  stroke: var(--page-bg);
+  stroke-width: 1.5;
+}
+
+.chart-marker-first {
+  fill: var(--signal-blue);
+}
+
+.chart-marker-second {
+  fill: var(--signal-amber);
+}
+
+.chart-svg {
+  touch-action: pan-y;
+}
+
+.scrubber {
+  margin-top: var(--space-8);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-small);
+  background: #16242c;
+  padding: clamp(var(--space-4), 3vw, var(--space-6));
+}
+
+.scrubber label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+
+.scrubber input {
+  width: 100%;
+  accent-color: var(--signal-blue);
+}
+
+.scrub-readout {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.track-sector {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 5;
+}
+
+.track-sector-first {
+  stroke: var(--signal-blue);
+}
+
+.track-sector-second {
+  stroke: var(--signal-amber);
+  stroke-dasharray: 10 6;
+}
+
+.track-sector-neutral {
+  stroke: #7d8f99;
+  stroke-dasharray: 2 6;
+}
+
+.track-sector-active {
+  stroke-width: 9;
+}
+
+.track-start {
+  fill: var(--text-primary);
+  stroke: var(--page-bg);
+  stroke-width: 1.5;
+}
+
+.track-marker {
+  fill: var(--text-primary);
+  stroke: var(--page-bg);
+  stroke-width: 2;
+}
+
 .chart-data {
   margin-top: var(--space-3);
   font-size: 0.85rem;
@@ -605,6 +704,41 @@ body {
 }
 
 .chart-data thead th {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.data-table {
+  margin-top: var(--space-4);
+}
+
+.data-table table {
+  width: 100%;
+  min-width: 360px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table caption {
+  padding-bottom: var(--space-2);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-align: left;
+}
+
+.data-table th,
+.data-table td {
+  border-bottom: 1px solid #2a3a43;
+  padding: var(--space-1) var(--space-2);
+  text-align: right;
+}
+
+.data-table th:first-child,
+.data-table td:first-child {
+  text-align: left;
+}
+
+.data-table thead th {
   color: var(--text-primary);
   font-weight: 600;
 }
