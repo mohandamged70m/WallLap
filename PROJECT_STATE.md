@@ -37,10 +37,13 @@ affiliated with Formula 1.
 | M5 Arabic recap and result page | Not started |
 | M6 Polish and launch | Not started |
 
-- Current branch: `feat/m2-contract-minisectors`, created from
-  `feat/m1-pipeline-core`. Nothing has been pushed or merged in this session.
-- `main` is behind the feature branch; local `main` also has one unpushed
-  quality-gates commit. Confirm the merge/push plan before publishing.
+- M1 and M2 are merged into `main` and `main` is pushed to `origin/main`.
+  The feature branches `feat/m1-pipeline-core` and
+  `feat/m2-contract-minisectors` are retained on the remote.
+- Remote history note: `origin/main` had already merged the M1 pull request
+  (#1) before the local merge, so the local branch was synchronized with it
+  before pushing. No content conflicts occurred.
+- Current branch: `main`.
 - The web page is still a placeholder; no charts, map, recap, or data loading.
 
 ## What works
@@ -111,7 +114,8 @@ test.
   TracingInsights; treat the Word docs as historical except for business rules.
 - No `engines` field or `.nvmrc` pins Node; README records Node 24/npm 12 as the
   exercised environment.
-- `main` and the feature branch are not merged; ask before pushing.
+- `main` is now the integration branch. Keep the full pipeline and web gate
+  suite green before merging further work.
 
 ## Suggested next steps
 
@@ -124,8 +128,9 @@ test.
    rely on color alone.
 4. **Verify a cold-cache network run** and record the real source-to-output
    behavior without the local cache.
-5. **Plan the merge/push** of `feat/m1-pipeline-core` and
-   `feat/m2-contract-minisectors` into `main`, with review before pushing.
+5. **Keep `main` green:** run both gate suites before the next merge and decide
+   whether M3 lands through a small pull request (matching PR #1) or direct
+   commits on `main`.
 
 ## Where to look
 
