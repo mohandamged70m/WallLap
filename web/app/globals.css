@@ -743,6 +743,61 @@ body {
   font-weight: 600;
 }
 
+.race-link {
+  margin: var(--space-8) 0 0;
+  font-size: 1.05rem;
+}
+
+.race-link a {
+  color: var(--signal-blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.race-link a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.race-report {
+  padding-block: clamp(var(--space-8), 6vw, var(--space-16));
+}
+
+.race-report h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 8vw, 6.5rem);
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+}
+
+.race-report .chart-card {
+  margin-top: var(--space-6);
+}
+
+.recap-heading {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.recap-ar {
+  margin-top: var(--space-4);
+  font-size: 1.075rem;
+  line-height: 2;
+}
+
+.recap-ar p {
+  margin: 0 0 var(--space-4);
+}
+
+.recap-meta {
+  margin: var(--space-4) 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
 :focus-visible {
   outline: 3px solid var(--signal-blue);
   outline-offset: 4px;

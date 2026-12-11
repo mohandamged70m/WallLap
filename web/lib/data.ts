@@ -3,7 +3,11 @@ import { isAbsolute, relative, resolve } from "node:path";
 import {
   parseDuel,
   parseIndex,
+  parseRaceResult,
+  parseRecap,
   type Duel,
+  type RaceResultFile,
+  type RecapFile,
   type SessionEntry,
   type SessionIndex,
 } from "./contract";
@@ -62,21 +66,63 @@ export async function loadSessionIndex(
   }
 }
 
+export function resolveDataPath(
+  relativePath: string,
+  label: string,
+  directory = dataDirectory,
+): string {
+  const root = resolve(/*turbopackIgnore: true*/ directory);
+  const filePath = resolve(root, relativePath);
+  const relativeToRoot = relative(root, filePath);
+
+  if (relativeToRoot.startsWith("..") || isAbsolute(relativeToRoot)) {
+    throw new DataError(
+      `The ${label} path points outside the data folder.`,
+    );
+  }
+
+  return filePath;
+}
+
 export function resolveDuelPath(
   entry: SessionEntry,
   directory = dataDirectory,
 ): string {
-  const root = resolve(/*turbopackIgnore: true*/ directory);
-  const duelPath = resolve(root, entry.duelPath);
-  const relativePath = relative(root, duelPath);
+  try {
+    return resolveDataPath(entry.duelPath, "duel", directory);
+  } catch (error) {
+    if (error instanceof DataError) {
+      throw new DataError(
+        `The duel path for ${entry.eventName} ${entry.sessionName} points outside the data folder.`,
+      );
+    }
 
-  if (relativePath.startsWith("..") || isAbsolute(relativePath)) {
+    throw error;
+  }
+}
+
+/**
+ * Race files live next to the duel under `{year}/{event}/race/`. Deriving the
+ * paths from the validated duel path keeps the index contract unchanged.
+ */
+export function raceFilePaths(entry: SessionEntry): {
+  resultPath: string;
+  recapPath: string;
+} {
+  const segments = entry.duelPath.split("/");
+
+  if (segments.length !== 4 || segments[2] !== "duel") {
     throw new DataError(
-      `The duel path for ${entry.eventName} ${entry.sessionName} points outside the data folder.`,
+      `Cannot derive race file paths for ${entry.eventName} ${entry.sessionName} from duel path "${entry.duelPath}".`,
     );
   }
 
-  return duelPath;
+  const raceDirectory = `${segments[0]}/${segments[1]}/race`;
+
+  return {
+    resultPath: `${raceDirectory}/result.json`,
+    recapPath: `${raceDirectory}/recap_ar.json`,
+  };
 }
 
 export async function loadDuel(
@@ -112,6 +158,71 @@ export async function loadDuel(
   }
 
   return duel;
+}
+
+export async function loadRaceResult(
+  entry: SessionEntry,
+  directory = dataDirectory,
+): Promise<RaceResultFile> {
+  "use cache";
+
+  const { resultPath } = raceFilePaths(entry);
+  const payload = await readJson(
+    resolveDataPath(resultPath, "race result", directory),
+    "race result",
+  );
+
+  let resultFile: RaceResultFile;
+
+  try {
+    resultFile = parseRaceResult(payload);
+  } catch (error) {
+    throw new DataError(
+      `The prepared race result for ${entry.eventName} does not match the expected shape. (${describeError(error)})`,
+    );
+  }
+
+  if (
+    resultFile.year !== entry.year ||
+    resultFile.eventName !== entry.eventName
+  ) {
+    throw new DataError(
+      `The session index and the prepared race result disagree about the event for ${entry.eventName}.`,
+    );
+  }
+
+  return resultFile;
+}
+
+export async function loadRecap(
+  entry: SessionEntry,
+  directory = dataDirectory,
+): Promise<RecapFile> {
+  "use cache";
+
+  const { recapPath } = raceFilePaths(entry);
+  const payload = await readJson(
+    resolveDataPath(recapPath, "Arabic recap", directory),
+    "Arabic recap",
+  );
+
+  let recap: RecapFile;
+
+  try {
+    recap = parseRecap(payload);
+  } catch (error) {
+    throw new DataError(
+      `The prepared Arabic recap for ${entry.eventName} does not match the expected shape. (${describeError(error)})`,
+    );
+  }
+
+  if (recap.eventName !== entry.eventName) {
+    throw new DataError(
+      `The session index and the prepared Arabic recap disagree about the event for ${entry.eventName}.`,
+    );
+  }
+
+  return recap;
 }
 
 export function sessionSlug(entry: SessionEntry): string {

@@ -35,8 +35,8 @@ affiliated with Formula 1.
 | M2 Contract and mini-sectors | Complete |
 | M3 Frontend core | Complete |
 | M4 Track map and linked interaction | Complete |
-| M5 Arabic recap and result page | Not started (next) |
-| M6 Polish and launch | Not started |
+| M5 Arabic recap and result page | Complete |
+| M6 Polish and launch | Not started (next) |
 
 - M1, M2, M3, and M4 are merged into `main` and `main` is pushed to
   `origin/main`. The feature branches `feat/m1-pipeline-core`,
@@ -49,9 +49,13 @@ affiliated with Formula 1.
   before pushing. No content conflicts occurred.
 - M4 was merged locally into `main` without a pull request (merge commit
   `de12b07`) and pushed with its branch, following the M3 pattern.
-- The homepage and `/duel/2024-monaco-q` now load real generated data,
-  including the track map, delta chart, and linked scrubbing. The recap and
-  result page are still absent.
+- M5 is implemented on `feat/m5-recap-result` (created from `main`); it has
+  not been merged or pushed yet. Decisions recorded during M5: Jolpica for
+  classification facts; deterministic Arabic template recap (no model/API
+  key), chosen over a Gemini free-tier integration.
+- The homepage, `/duel/2024-monaco-q`, and `/race/2024-monaco-q` now load real
+  generated data, including track map, delta chart, linked scrubbing, race
+  classification, and the Arabic recap.
 
 ## What works
 
@@ -86,6 +90,16 @@ affiliated with Formula 1.
   map and every chart plus a keyboard range slider; marker, cursors, active
   sector, and readout stay synchronized (`scrubHandler` in
   `comparison.tsx`; geometry in `web/lib/chart.ts`).
+- Race classification facts fetched from Jolpica (free, no key), cached,
+  validated, and normalized to `data/2024/monaco/race/result.json`
+  (`pipeline/src/results.ts`); the shared fetcher retries transient
+  403/429/5xx responses with backoff.
+- Facts-only Arabic template recap (`data/2024/monaco/race/recap_ar.json`,
+  159 words, 3 paragraphs) from a fixed name dictionary, with every name and
+  number validated against the facts (`pipeline/src/arabic-names.ts`,
+  `pipeline/src/recap.ts`). No model service or API key.
+- `/race/[slug]` result page: LTR classification table plus RTL Arabic recap,
+  linked from the duel page (`web/app/race`, `web/components/race-result.tsx`).
 - Shared dark tokens, responsive layout, visible focus, a skip link, and
   reduced-motion handling (`web/app/globals.css`).
 
@@ -94,9 +108,9 @@ affiliated with Formula 1.
 Commands were run with `npm.cmd` because this Windows shell blocks `npm.ps1`;
 Node 24.21.0, npm 12.2.1.
 
-- Pipeline `npm test`: 35 tests passed in 5 files.
+- Pipeline `npm test`: 44 tests passed in 7 files.
 - Pipeline `npm run lint` / `npm run typecheck`: passed.
-- Web `npm test`: 32 tests passed in 5 files.
+- Web `npm test`: 42 tests passed in 6 files.
 - Web `npm run lint` / `npm run typecheck` / `npm run build`: passed. `/` and
   `/duel/2024-monaco-q` are prerendered; unknown slugs return 404.
 - Browser check (production build, real Chromium): slider, chart pointer, and
@@ -109,8 +123,10 @@ Node 24.21.0, npm 12.2.1.
   below the 0.1 s limit.
 - Duel size: 185,373 bytes, 52,747 bytes gzip at zlib level 9. A second run
   reported `Unchanged` for both the duel and the index.
-- Rendered production duel page: 244,031 bytes, 82,230 bytes gzip, including
-  the track-map paths, sampled tables, and serialized client props.
+- Rendered production duel page: 244,485 bytes, 82,455 bytes gzip, including
+  the track-map paths, sampled tables, and serialized client props. Rendered
+  race page: 30,515 bytes, 6,204 bytes gzip; browser-verified RTL recap with
+  20 classification rows and no console errors.
 - Not yet measured: Lighthouse, deployed behavior, cold-cache network run.
 
 ## Contracts v1
@@ -152,8 +168,11 @@ Both schemas are strict, so an unmirrored new field fails a test on each side.
 - Team colors are not in the source payload, so no colors were invented. A
   documented team-color mapping and contrast check are still needed before any
   team-color work.
-- `meta.json`, `result.json`, and `recap_ar.json` do not exist yet; they depend
-  on M5 decisions.
+- `result.json` and `recap_ar.json` exist under
+  `data/2024/monaco/race/`; `meta.json` still does not exist.
+- Jolpica intermittently returned 403s during M5 development. The pipeline
+  retries transient failures with backoff and caches successes, but a cold
+  run can still fail if Jolpica keeps rejecting requests; rerun `process`.
 - The Word documents in `docs/` still describe Python/Fast-F1, Colab, and a
   Gemini-in-CI setup. The implemented direction is TypeScript/Node +
   TracingInsights; treat the Word docs as historical except for business rules.
@@ -164,17 +183,17 @@ Both schemas are strict, so an unmirrored new field fails a test on each side.
 
 ## Suggested next steps
 
-1. **M5:** verify race-result facts, build the facts-only recap input with a
-   fixed Arabic name dictionary, and generate the recap in the pipeline with
-   validation, one retry, and template fallback.
+1. **M6:** polish responsive/accessibility states, measure performance
+   (including Lighthouse), add page metadata/social preview if in scope, and
+   decide deployment.
 2. **Decide the team-color mapping** with contrast checks; never rely on color
    alone.
 3. **Add a second prepared session** to prove the index and picker shapes beyond
    one event.
 4. **Verify a cold-cache network run** and record the real source-to-output
    behavior without the local cache.
-5. **M4 is landed:** merged locally into `main` and pushed; the next branch is
-   `feat/m5-recap-result`.
+5. **M5 is implemented** on `feat/m5-recap-result`; review the diff and gates
+   before merging and pushing.
 
 ## Where to look
 

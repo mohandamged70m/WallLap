@@ -290,3 +290,105 @@ export function parseIndex(payload: unknown): SessionIndex {
 
   return result.data;
 }
+
+export const raceResultEntrySchema = z.strictObject({
+  position: z.number().int().positive(),
+  code: z.string().min(2),
+  driverName: z.string().min(1),
+  constructorName: z.string().min(1),
+  grid: z.number().int().nonnegative(),
+  laps: z.number().int().nonnegative(),
+  status: z.string().min(1),
+  points: z.number().finite().nonnegative(),
+  timeText: z.string().min(1).nullable(),
+  gapSeconds: z.number().finite().positive().nullable(),
+  fastestLap: z
+    .strictObject({
+      time: z.string().min(1),
+      lap: z.number().int().positive(),
+      rank: z.number().int().positive(),
+    })
+    .nullable(),
+});
+
+export const raceResultSchema = z
+  .strictObject({
+    schemaVersion: z.literal(1),
+    year: z.number().int().positive(),
+    round: z.number().int().positive(),
+    eventName: z.string().min(1),
+    circuitName: z.string().min(1),
+    date: z.string().min(1),
+    results: z.array(raceResultEntrySchema).min(2),
+  })
+  .superRefine((resultFile, context) => {
+    if (!Array.isArray(resultFile.results)) {
+      return;
+    }
+
+    const codes = new Set<string>();
+
+    for (const [index, entry] of resultFile.results.entries()) {
+      if (
+        typeof entry !== "object" ||
+        entry === null ||
+        entry.position !== index + 1
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["results", index, "position"],
+          message: `Classification positions must run 1..${resultFile.results.length} in order.`,
+        });
+        break;
+      }
+    }
+
+    for (const [index, entry] of resultFile.results.entries()) {
+      if (typeof entry !== "object" || entry === null) {
+        continue;
+      }
+
+      if (codes.has(entry.code)) {
+        context.addIssue({
+          code: "custom",
+          path: ["results", index, "code"],
+          message: `Duplicate driver code ${entry.code} in classification.`,
+        });
+      }
+
+      codes.add(entry.code);
+    }
+  });
+
+export type RaceResultFile = z.infer<typeof raceResultSchema>;
+
+export function parseRaceResult(payload: unknown): RaceResultFile {
+  const result = raceResultSchema.safeParse(payload);
+
+  if (!result.success) {
+    throw new Error(`Invalid race result JSON: ${result.error.message}`);
+  }
+
+  return result.data;
+}
+
+export const recapSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  language: z.literal("ar"),
+  generator: z.literal("template"),
+  templateVersion: z.number().int().positive(),
+  eventName: z.string().min(1),
+  paragraphs: z.array(z.string().min(1)).length(3),
+});
+
+export type RecapFile = z.infer<typeof recapSchema>;
+
+export function parseRecap(payload: unknown): RecapFile {
+  const result = recapSchema.safeParse(payload);
+
+  if (!result.success) {
+    throw new Error(`Invalid recap JSON: ${result.error.message}`);
+  }
+
+  return result.data;
+}

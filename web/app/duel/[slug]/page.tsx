@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Comparison } from "../../../components/comparison";
 import { DataErrorState } from "../../../components/data-error-state";
@@ -73,11 +74,19 @@ export default async function DuelPage({ params }: PageProps) {
     <PageShell>
       <SessionNav index={index} currentSlug={slug} />
       {duel !== null ? (
-        <Comparison
-          duel={duel}
-          drivers={entry.drivers}
-          sessionLabel={`${entry.year} ${entry.eventName} · ${entry.sessionName}`}
-        />
+        <>
+          <Comparison
+            duel={duel}
+            drivers={entry.drivers}
+            sessionLabel={`${entry.year} ${entry.eventName} · ${entry.sessionName}`}
+          />
+          <p className="race-link">
+            <Link href={`/race/${slug}`}>
+              See the {entry.eventName} race result and Arabic recap
+              <span aria-hidden="true"> →</span>
+            </Link>
+          </p>
+        </>
       ) : (
         <DataErrorState
           headingLevel="h1"

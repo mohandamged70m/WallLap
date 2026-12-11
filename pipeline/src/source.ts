@@ -249,6 +249,76 @@ export function selectBestLap(laps: LapTimes): BestLap | null {
   };
 }
 
+/**
+ * Fetch JSON from an absolute URL through the shared on-disk cache. The cache
+ * key is the SHA-256 of the URL, so different sources never collide. Used for
+ * TracingInsights (via `getJson`) and Jolpica race results.
+ */
+export async function getCachedJson<T>(
+  url: string,
+  schema: z.ZodType<T>,
+  label: string = url,
+): Promise<T> {
+  const cachePath = join(
+    cacheDirectory,
+    `${createHash("sha256").update(url).digest("hex")}.json`,
+  );
+  const cached = await readCachedJson(cachePath, label, schema);
+
+  if (cached.hit) {
+    return cached.value;
+  }
+
+  // Jolpica intermittently answers 403/429 to rapid successive requests, so
+  // retry transient failures a few times with backoff before giving up. A
+  // successful response is cached, which makes later runs offline anyway.
+  const retryDelaysMs = [0, 1500, 4000];
+  let response: Response | undefined;
+  let lastNetworkError: unknown;
+
+  for (const delayMs of retryDelaysMs) {
+    if (delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+
+    try {
+      response = await fetch(url);
+    } catch (error) {
+      lastNetworkError = error;
+      continue;
+    }
+
+    if (
+      response.ok ||
+      !(response.status === 403 || response.status === 429 || response.status >= 500)
+    ) {
+      break;
+    }
+  }
+
+  if (response === undefined) {
+    throw new Error(`Network error for ${label}.`, {
+      cause: lastNetworkError,
+    });
+  }
+
+  if (!response.ok) {
+    throw new Error(`${response.status} for ${label}`);
+  }
+
+  let payload: unknown;
+
+  try {
+    payload = await response.json();
+  } catch (error) {
+    throw new Error(`Invalid JSON response for ${label}.`, { cause: error });
+  }
+
+  const parsed = parsePayload(payload, label, schema);
+  await writeJsonAtomically(cachePath, payload);
+  return parsed;
+}
+
 export async function getJson<T>(
   path: string,
   schema: z.ZodType<T>,
@@ -258,31 +328,6 @@ export async function getJson<T>(
     .map((segment) => encodeURIComponent(segment))
     .join("/");
   const url = `${sourceBaseUrl}/${encodedPath}`;
-  const cachePath = join(
-    cacheDirectory,
-    `${createHash("sha256").update(url).digest("hex")}.json`,
-  );
-  const cached = await readCachedJson(cachePath, path, schema);
 
-  if (cached.hit) {
-    return cached.value;
-  }
-
-  const response = await fetch(url);
-
-  if (!response.ok) {
-    throw new Error(`${response.status} for ${path}`);
-  }
-
-  let payload: unknown;
-
-  try {
-    payload = await response.json();
-  } catch (error) {
-    throw new Error(`Invalid JSON response for ${path}.`, { cause: error });
-  }
-
-  const parsed = parsePayload(payload, path, schema);
-  await writeJsonAtomically(cachePath, payload);
-  return parsed;
+  return getCachedJson(url, schema, path);
 }

@@ -15,7 +15,7 @@ are promised.
 | M2 - Contract and mini-sectors | Complete | Versioned contract, mini-sectors, track coordinates, and output validation are in place. |
 | M3 - Frontend core | Complete | The site lists prepared sessions, validates published data, and renders lap times plus four telemetry charts. |
 | M4 - Track map and linked interaction | Complete | SVG mini-sector track map, delta chart, official sector table, and one shared scrub state across map and charts. |
-| M5 - Race recap and result page | Planned | Requires verified race facts and an approved, affordable generation approach. |
+| M5 - Race recap and result page | Complete | Jolpica classification facts, validated result file, facts-only Arabic template recap, and RTL result page. |
 | M6 - Polish and launch | Planned | Accessibility, responsive polish, measured performance, and deployment decision. |
 
 ## Setup Stages 0-7 - Complete
@@ -184,19 +184,48 @@ active sector highlight, readout), with no console errors. Rendered page:
 colors), the Arabic recap and race result page (M5), deployment and
 Lighthouse measurements (M6).
 
-## M5 - Race recap and result page - Planned
+## M5 - Race recap and result page - Complete
 
-- Verify the available public race-result facts and their source fields before
-  implementing the result page.
-- Build a facts-only recap input from validated data and maintain a fixed Arabic
-  name dictionary.
-- Validate names and numbers in the recap, retry once, then use a facts-based
-  Arabic template.
-- Store the model identifier and prompt version; generate the recap in the
-  pipeline, not on page visits.
-- Keep Arabic blocks RTL and charts LTR. Use no paid service; verify the
-  provider's current free-tier terms and ask before adding an account,
-  dependency, or service.
+Implemented on branch `feat/m5-recap-result`.
+
+- Verified the public race-result sources before building. TracingInsights
+  publishes Race laps/telemetry but no classification; deriving finishing
+  order from laps would be fragile (lapped cars, lap-0 retirements). The
+  pipeline therefore reads classification facts from the free Jolpica
+  Ergast-compatible API (no key), caches responses like other sources, and
+  validates/normalizes them into a strict result contract
+  (`pipeline/src/results.ts`). Gaps are parsed only for finishers; the
+  winner's total time and raw status strings are preserved.
+- `process` now also writes `data/2024/monaco/race/result.json` (20 entries
+  for Monaco 2024: Leclerc won from pole, four retirements) after the duel
+  and index, using the same atomic writes.
+- The Arabic recap is generated once in the pipeline from those facts only,
+  using a fixed repository-owned name dictionary
+  (`pipeline/src/arabic-names.ts`; missing entries are hard errors).
+- Generation decision: the project owner chose a deterministic facts-based
+  Arabic template (`generator: "template"`, `templateVersion: 1`) instead of
+  a model service. No API key, account, or paid service is involved. Every
+  number and name in the output is validated against the facts and
+  dictionary (`validateRecap`); unsupported content fails the run instead of
+  being published. The generated Monaco recap is 159 words in three
+  paragraphs.
+- The website adds `/race/[slug]`: the full classification table (LTR) and
+  the Arabic recap in an RTL `lang="ar"` block, linked from the duel page.
+  Both files are validated by the mirrored web contracts, and path
+  derivation from the duel path plus event agreement are checked at load.
+
+**Verified result:** 44 pipeline tests in 7 files and 42 web tests in 6
+files; both packages pass lint and typecheck; `npm run process` writes then
+reports `Unchanged` for duel, index, result, and recap; `next build`
+prerenders `/race/2024-monaco-q` (30,515 bytes, 6,204 bytes gzip). The race
+page was checked in a real browser: 20 classification rows, RTL recap with
+correctly embedded numbers, no console errors. Jolpica intermittently
+returned 403 during development; the shared fetcher now retries transient
+403/429/5xx responses with backoff, and caching makes later runs offline.
+
+**Not included in M5:** model-generated prose (rejected by decision in
+favor of the deterministic template), a second prepared event, deployment,
+and Lighthouse measurements (M6).
 
 ## M6 - Polish and launch - Planned
 
