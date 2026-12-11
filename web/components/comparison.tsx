@@ -170,9 +170,9 @@ function LineChart({
   return (
     <figure className="chart-card" aria-labelledby={`${id}-title`}>
       <figcaption className="chart-heading">
-        <h3 id={`${id}-title`}>
+        <h2 id={`${id}-title`}>
           {spec.label} <span className="chart-unit">({spec.unit})</span>
-        </h3>
+        </h2>
         <ul className="chart-legend">
           <li>
             <span
@@ -401,9 +401,9 @@ function TrackMap({
   return (
     <figure className="chart-card" aria-labelledby="track-map-title">
       <figcaption className="chart-heading">
-        <h3 id="track-map-title">
+        <h2 id="track-map-title">
           Track map <span className="chart-unit">(mini-sectors)</span>
-        </h3>
+        </h2>
         <ul className="chart-legend">
           <li>
             <span
@@ -587,9 +587,9 @@ function DeltaChart({
   return (
     <figure className="chart-card" aria-labelledby={`${id}-title`}>
       <figcaption className="chart-heading">
-        <h3 id={`${id}-title`}>
+        <h2 id={`${id}-title`}>
           Delta <span className="chart-unit">(seconds)</span>
-        </h3>
+        </h2>
         <ul className="chart-legend">
           <li>
             Positive = {first.code} ahead
@@ -747,7 +747,7 @@ function OfficialSectors({
   return (
     <section className="chart-card" aria-labelledby="official-sectors-title">
       <div className="chart-heading">
-        <h3 id="official-sectors-title">Official sector times</h3>
+        <h2 id="official-sectors-title">Official sector times</h2>
       </div>
       <div className="table-wrap data-table">
         <table>

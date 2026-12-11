@@ -31,6 +31,19 @@
   box-sizing: border-box;
 }
 
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+button,
+input,
+select,
+summary,
+a {
+  touch-action: manipulation;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -470,6 +483,7 @@ body {
   gap: var(--space-2) var(--space-4);
 }
 
+.chart-heading h2,
 .chart-heading h3 {
   margin: 0;
   font-family: var(--font-display);
