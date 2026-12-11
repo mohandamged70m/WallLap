@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duelSchema, parseDuel } from "../src/contract.js";
+import { duelSchema, indexSchema, parseDuel } from "../src/contract.js";
 
 function validDuel() {
   return {
@@ -117,5 +117,62 @@ describe("duel contract", () => {
     const duel = { ...validDuel(), unexpected: true };
 
     expect(duelSchema.safeParse(duel).success).toBe(false);
+  });
+});
+
+describe("session index contract", () => {
+  const session = {
+    year: 2024,
+    event: "monaco",
+    eventName: "Monaco Grand Prix",
+    type: "Q",
+    sessionName: "Qualifying",
+    drivers: ["NOR", "VER"],
+    duelPath: "2024/monaco/duel/NOR-VER-Q.json",
+  };
+
+  it("accepts a valid index", () => {
+    const result = indexSchema.safeParse({
+      schemaVersion: 1,
+      sessions: [session],
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects duplicate sessions", () => {
+    const result = indexSchema.safeParse({
+      schemaVersion: 1,
+      sessions: [session, session],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects duplicate drivers in one session", () => {
+    const result = indexSchema.safeParse({
+      schemaVersion: 1,
+      sessions: [{ ...session, drivers: ["NOR", "NOR"] }],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a duel path that could escape data/", () => {
+    const result = indexSchema.safeParse({
+      schemaVersion: 1,
+      sessions: [{ ...session, duelPath: "../secrets/NOR-VER-Q.json" }],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects an event slug that cannot form a safe URL", () => {
+    const result = indexSchema.safeParse({
+      schemaVersion: 1,
+      sessions: [{ ...session, event: "Monaco Grand Prix" }],
+    });
+
+    expect(result.success).toBe(false);
   });
 });

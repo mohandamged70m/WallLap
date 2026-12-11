@@ -15,6 +15,7 @@ import {
   selectBestLap,
   telemetrySchema,
 } from "./source.js";
+import { updateSessionIndex } from "./session-index.js";
 import { writeJsonAtomically } from "./storage.js";
 
 const [driverA, driverB] = config.drivers;
@@ -119,14 +120,24 @@ const duel = parseDuel({
 });
 
 const dataDirectory = fileURLToPath(new URL("../../data/", import.meta.url));
-const outputPath = join(
-  dataDirectory,
+const relativeDuelPath = [
   String(config.year),
   config.eventSlug,
   "duel",
   `${driverA}-${driverB}-${config.sessionCode}.json`,
-);
+].join("/");
+const outputPath = join(dataDirectory, relativeDuelPath);
 const writeResult = await writeJsonAtomically(outputPath, duel);
+
+const indexResult = await updateSessionIndex(join(dataDirectory, "index.json"), {
+  year: config.year,
+  event: config.eventSlug,
+  eventName: config.event,
+  type: config.sessionCode,
+  sessionName: config.session,
+  drivers: [...config.drivers],
+  duelPath: relativeDuelPath,
+});
 
 console.log(
   `${writeResult === "written" ? "Wrote" : "Unchanged"} ${outputPath}`,
@@ -142,4 +153,7 @@ console.log(
 );
 console.log(
   `Mini-sectors: ${miniSectors.length} (${miniSectors.filter((sector) => sector.winner === null).length} neutral, tie threshold ${config.tieThresholdSeconds} s).`,
+);
+console.log(
+  `${indexResult === "written" ? "Wrote" : "Unchanged"} ${join(dataDirectory, "index.json")}`,
 );

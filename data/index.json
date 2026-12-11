@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "sessions": [
+    {
+      "year": 2024,
+      "event": "monaco",
+      "eventName": "Monaco Grand Prix",
+      "type": "Q",
+      "sessionName": "Qualifying",
+      "drivers": [
+        "NOR",
+        "VER"
+      ],
+      "duelPath": "2024/monaco/duel/NOR-VER-Q.json"
+    }
+  ]
+}

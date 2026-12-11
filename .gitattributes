@@ -1,0 +1,3 @@
+# Generated JSON must stay byte-stable across platforms so the pipeline can
+# report "Unchanged" after a second run.
+*.json text eol=lf
