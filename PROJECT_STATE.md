@@ -38,16 +38,17 @@ affiliated with Formula 1.
 | M5 Arabic recap and result page | Not started (next) |
 | M6 Polish and launch | Not started |
 
-- M1, M2, and M3 are merged into `main` and `main` is pushed to `origin/main`.
-  The feature branches `feat/m1-pipeline-core`, `feat/m2-contract-minisectors`,
-  and `feat/m3-frontend-core` are retained on the remote.
+- M1, M2, M3, and M4 are merged into `main` and `main` is pushed to
+  `origin/main`. The feature branches `feat/m1-pipeline-core`,
+  `feat/m2-contract-minisectors`, `feat/m3-frontend-core`, and
+  `feat/m4-track-map` are retained on the remote.
 - M3 was merged locally into `main` without a pull request (merge commit
   `efb67b8`) and pushed with the branch. M4 starts next on its own branch.
 - Remote history note: `origin/main` had already merged the M1 pull request
   (#1) before the local merge, so the local branch was synchronized with it
   before pushing. No content conflicts occurred.
-- M4 is implemented on `feat/m4-track-map` (created from `main`); it has not
-  been merged or pushed yet.
+- M4 was merged locally into `main` without a pull request (merge commit
+  `de12b07`) and pushed with its branch, following the M3 pattern.
 - The homepage and `/duel/2024-monaco-q` now load real generated data,
   including the track map, delta chart, and linked scrubbing. The recap and
   result page are still absent.
@@ -172,8 +173,8 @@ Both schemas are strict, so an unmirrored new field fails a test on each side.
    one event.
 4. **Verify a cold-cache network run** and record the real source-to-output
    behavior without the local cache.
-5. **M4 is implemented** on `feat/m4-track-map`; review the diff and gates
-   before merging and pushing.
+5. **M4 is landed:** merged locally into `main` and pushed; the next branch is
+   `feat/m5-recap-result`.
 
 ## Where to look
 
