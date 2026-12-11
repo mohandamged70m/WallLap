@@ -15,7 +15,9 @@ understandable to another developer.
 
 ## Current status
 
-The project has completed setup Stages 0-7 and milestones M1 through M5.
+The project has completed setup Stages 0-7 and milestones M1 through M5, plus
+the M6 code scope (metadata/social preview, heading-order fix, measured
+Lighthouse 100/100/100, contrast and audit checks).
 M1 selects each driver's fastest valid qualifying lap, resamples telemetry,
 computes delta, and writes one project-owned JSON file. M2 finalizes the
 versioned contract, adds mini-sectors, track coordinates, and official sector
@@ -29,7 +31,9 @@ template recap validated against a fixed name dictionary, and the RTL result
 page. The owner chose the deterministic template over a model service, so no
 API key or account is involved.
 
-The next milestone is M6 (polish and launch), which has not started. See
+The remaining M6 step is the owner's hosting/deployment decision (the site
+is deploy-ready; `NEXT_PUBLIC_SITE_URL` should be set to the deployed
+origin), followed by on-phone testing of the deployed site. See
 [milestones.md](./milestones.md) for completed work, acceptance criteria, and
 the remaining sequence.
 

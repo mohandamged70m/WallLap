@@ -16,7 +16,7 @@ are promised.
 | M3 - Frontend core | Complete | The site lists prepared sessions, validates published data, and renders lap times plus four telemetry charts. |
 | M4 - Track map and linked interaction | Complete | SVG mini-sector track map, delta chart, official sector table, and one shared scrub state across map and charts. |
 | M5 - Race recap and result page | Complete | Jolpica classification facts, validated result file, facts-only Arabic template recap, and RTL result page. |
-| M6 - Polish and launch | Planned | Accessibility, responsive polish, measured performance, and deployment decision. |
+| M6 - Polish and launch | Code complete; deployment pending owner decision | Lighthouse 100/100/100 on all pages, contrast measured, metadata/social preview added; hosting decision presented to owner. |
 
 ## Setup Stages 0-7 - Complete
 
@@ -227,20 +227,35 @@ returned 403 during development; the shared fetcher now retries transient
 favor of the deterministic template), a second prepared event, deployment,
 and Lighthouse measurements (M6).
 
-## M6 - Polish and launch - Planned
+## M6 - Polish and launch - Code complete (deployment pending owner decision)
 
-- Complete responsive layouts, loading/empty/error states, visible focus, and
-  reduced-motion behavior.
-- Check text contrast and ensure charts/maps do not use color as the only
-  explanation.
-- Add page metadata and a useful social preview if it remains in v1 scope.
-- Run the full lint, typecheck, and test commands in both packages.
-- Measure Lighthouse performance and accessibility; report the real results
-  and do not claim a score before measurement.
-- Decide on hosting only after verifying the current free plan and constraints.
-- Update the README with real run instructions, measurements, limitations, and
-  an architecture/trade-offs summary.
-- Test the deployed site on a phone if deployment is approved.
+Implemented on branch `feat/m6-polish-launch`. The code scope below is done
+and measured; the hosting decision is presented to the project owner and can
+only be executed with their hosting account.
+
+- Responsive layouts, error/empty states, visible focus, skip link, and
+  reduced-motion handling were already in place from M3/M4 and were rechecked
+  in the browser during M6.
+- Measured Lighthouse on the production build (desktop form factor; the
+  browser tool does not run performance emulation): home 100 accessibility /
+  100 best-practices / 100 SEO; duel and race pages initially 98 accessibility
+  due to heading order, fixed by promoting chart/card headings from `h3` to
+  `h2`, after which all three pages score 100/100/100 with no failures.
+- Measured text contrast of the design tokens: primary text 15.5:1 (page) and
+  14.1:1 (card), muted text 9.7:1 / 8.8:1, signal blue 9.2:1 / 8.4:1, signal
+  amber 7.3:1 on cards — all above WCAG AA for normal text, most AAA. Charts
+  and the track map never rely on color alone (line style, labels, tables).
+- Added metadata: site title template, per-page titles/descriptions for duel
+  and race routes via `generateMetadata`, Open Graph/Twitter cards, and a
+  generated 1200x630 social preview image (`app/opengraph-image.tsx`).
+  `NEXT_PUBLIC_SITE_URL` (documented in `.env.example`) sets absolute OG URLs
+  once deployed; until then Next warns and falls back to localhost.
+- Ran the full gates in both packages (lint, typecheck, tests) and a fresh
+  `npm audit`: 0 vulnerabilities in pipeline and web.
+- Added a real production screenshot to the README (`docs/assets/`).
+- Not yet done, by design: choosing/deploying to a host requires the owner's
+  account. Options and current free-plan constraints are presented with the
+  M6 completion report; on-phone testing follows deployment.
 
 ## Definition of done for each milestone
 
