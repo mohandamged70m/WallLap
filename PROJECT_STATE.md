@@ -17,12 +17,13 @@ affiliated with Formula 1.
 - **Pipeline:** TypeScript on Node, `tsx`, Zod 4, Vitest. Fetches public
   TracingInsights JSON, caches it in the ignored `pipeline/.cache/`, selects
   valid laps, resamples on a 5 m grid, computes delta and 25 mini-sectors,
-  validates the contract, and writes atomic JSON under `data/`.
-- **Website:** Next.js 16 App Router, React 19, Tailwind 4, Vitest. Currently a
-  placeholder page; the website copy of the duel schema lives in
-  `web/lib/contract.ts`.
+  validates the duel contract, writes atomic JSON under `data/`, then upserts
+  and validates the session index.
+- **Website:** Next.js 16 App Router, React 19, Tailwind 4, Vitest. Loads only
+  project-owned JSON, lists prepared sessions, and renders lap times plus four
+  inline SVG telemetry charts. No chart dependency was added.
 - **Data flow:** TracingInsights → `pipeline/src/process.ts` → validated
-  `data/2024/monaco/duel/NOR-VER-Q.json` → (M3) website.
+  `data/index.json` + `data/2024/monaco/duel/NOR-VER-Q.json` → website.
 - **No monorepo tooling**; run commands inside `pipeline/` or `web/`.
 
 ## Current status
@@ -32,19 +33,21 @@ affiliated with Formula 1.
 | Setup Stages 0–7 | Complete |
 | M0 Foundation, M1 Pipeline core | Complete |
 | M2 Contract and mini-sectors | Complete |
-| M3 Frontend core | Not started (next) |
-| M4 Track map and linked interaction | Not started |
+| M3 Frontend core | Complete |
+| M4 Track map and linked interaction | Not started (next) |
 | M5 Arabic recap and result page | Not started |
 | M6 Polish and launch | Not started |
 
 - M1 and M2 are merged into `main` and `main` is pushed to `origin/main`.
   The feature branches `feat/m1-pipeline-core` and
   `feat/m2-contract-minisectors` are retained on the remote.
+- M3 is committed on `feat/m3-frontend-core`, created from `main`; it has not
+  been merged or pushed yet. Review it before deciding on a pull request.
 - Remote history note: `origin/main` had already merged the M1 pull request
   (#1) before the local merge, so the local branch was synchronized with it
   before pushing. No content conflicts occurred.
-- Current branch: `main`.
-- The web page is still a placeholder; no charts, map, recap, or data loading.
+- The homepage and `/duel/2024-monaco-q` now load real generated data. The track
+  map, delta chart, linked interaction, recap, and result page are still absent.
 
 ## What works
 
@@ -54,92 +57,120 @@ affiliated with Formula 1.
   sanity guard (`pipeline/src/processing.ts`).
 - 25 equal-distance mini-sectors; absolute `gap`, `winner` `"A"`/`"B"`/`null`,
   neutral under 0.005 s (`computeMiniSectors` in `processing.ts`).
-- Versioned strict Zod contract (`schemaVersion: 1`) in
-  `pipeline/src/contract.ts`, mirrored in `web/lib/contract.ts`; output is
-  validated before the atomic write.
+- Versioned strict Zod contracts (`schemaVersion: 1`) for the duel and session
+  index in `pipeline/src/contract.ts`, mirrored in `web/lib/contract.ts`. The
+  pipeline validates before each atomic write.
+- `process` upserts `data/index.json` deterministically, keeps sessions sorted,
+  and refuses to overwrite a corrupt index (`pipeline/src/session-index.ts`).
 - Generated data includes session, drivers (code, team, lap, segment, lap time,
   compound), distance, channels, delta, track x/y, mini-sectors, and official
   sector times (`data/2024/monaco/duel/NOR-VER-Q.json`).
-- Atomic, idempotent storage (`pipeline/src/storage.ts`).
-- Placeholder homepage with disclaimer, dark tokens, responsive layout, and
-  reduced-motion handling (`web/app/page.tsx`, `web/app/globals.css`).
-- Docs hygiene: `docs/v2-ideas.md` and `.env.example` now exist; `web/README.md`
-  lists all scripts.
+- Atomic, idempotent storage (`pipeline/src/storage.ts`); `.gitattributes`
+  keeps generated JSON at LF so a second run reports `Unchanged`.
+- Website data loading validates both files, rejects paths outside `data/`,
+  checks that the index and duel agree about the drivers, and shows a recovery
+  message for missing, corrupt, or mismatched data (`web/lib/data.ts`).
+- Homepage session list (`/`), session navigation, driver pickers, lap times,
+  official gap, and speed/throttle/brake/gear charts (`web/app`,
+  `web/components`). Charts are LTR, label their axes, use solid/dashed lines as
+  well as color, and provide sampled data tables in `<details>`.
+- Shared dark tokens, responsive layout, visible focus, a skip link, and
+  reduced-motion handling (`web/app/globals.css`).
 
 ## Verified snapshot (2026-12-11)
 
 Commands were run with `npm.cmd` because this Windows shell blocks `npm.ps1`;
 Node 24.21.0, npm 12.2.1.
 
-- Pipeline `npm test`: 26 tests passed in 4 files.
+- Pipeline `npm test`: 35 tests passed in 5 files.
 - Pipeline `npm run lint` / `npm run typecheck`: passed.
-- Web `npm test`: 4 tests passed in 2 files.
-- Web `npm run lint` / `npm run typecheck` / `npm run build`: passed; `/` and
-  `/_not-found` are static.
+- Web `npm test`: 25 tests passed in 5 files.
+- Web `npm run lint` / `npm run typecheck` / `npm run build`: passed. `/` and
+  `/duel/2024-monaco-q` are prerendered; unknown slugs return 404.
 - `npm run process` (existing local cache, no fresh network fetch): NOR Q3 lap
   26 (70.542 s), VER Q3 lap 24 (70.567 s), 657 points, 25 mini-sectors (5
   neutral). Final telemetry delta -0.029 s vs official +0.025 s = 0.054 s error,
   below the 0.1 s limit.
-- Output size: 185,373 bytes, 52,747 bytes gzip at zlib level 9. A second run
-  reported `Unchanged`.
+- Duel size: 185,373 bytes, 52,747 bytes gzip at zlib level 9. A second run
+  reported `Unchanged` for both the duel and the index.
+- Rendered production duel page: 213,569 bytes, 72,143 bytes gzip, including
+  the SVG paths, sampled tables, and serialized client props.
 - Not yet measured: Lighthouse, deployed behavior, cold-cache network run.
 
-## Duel contract v1 (top level)
+## Contracts v1
 
-`schemaVersion` (literal 1), `session`, `stepMeters`, `drivers.A/B`, `distance`,
-`channels.A/B`, `delta`, `track.{x,y}`, `miniSectors[]`, `officialSectors.A/B`.
-All arrays must match the distance length; mini-sectors must start at 0, stay
-contiguous, and end at the final distance; official sectors must sum to the lap
-time within 0.01 s. Both schemas are strict, so an unmirrored new field fails a
-test.
+**Duel:** `schemaVersion` (literal 1), `session`, `stepMeters`, `drivers.A/B`,
+`distance`, `channels.A/B`, `delta`, `track.{x,y}`, `miniSectors[]`,
+`officialSectors.A/B`. All arrays must match the distance length; mini-sectors
+must start at 0, stay contiguous, and end at the final distance; official
+sectors must sum to the lap time within 0.01 s.
+
+**Index:** `schemaVersion` (literal 1) and sorted `sessions[]`. Each entry has
+`year`, `event` (lowercase slug), `eventName`, `type` (uppercase), `sessionName`,
+two `drivers`, and a `duelPath` inside `data/`. Duplicate sessions, duplicate
+paths, duplicate drivers, unsafe slugs, and traversal paths are rejected.
+
+Both schemas are strict, so an unmirrored new field fails a test on each side.
 
 ## Known limitations and risks
 
 - The shared grid ends at the shorter telemetry distance. The final delta can
   flip sign versus the official lap delta (currently -0.029 vs +0.025 s). The
   0.1 s guard passes, but do not over-interpret the last part of the lap.
+- The comparison view supports exactly two drivers per session. The index
+  contract allows more, but `loadDuel` rejects anything other than two until the
+  UI handles all pairs.
+- The delta chart, track map, team colors, and linked scrubbing are not built.
+  The chart Y/X labels shrink on very narrow screens; the sampled tables remain
+  readable alternatives.
+- The website copy of both contracts is duplicated in `web/lib/contract.ts`.
+  Tests catch drift against the generated files, but there is no shared package.
+- `"use cache"` gives build-time data a 15-minute revalidation window. If data is
+  regenerated while a dev/production server is running, restart or rebuild to be
+  certain the new file is used.
+- The pipeline writes the duel and then the index. If the index write fails, a
+  valid but unlisted duel remains; the next run repairs it. There is no
+  cross-file transaction.
 - TracingInsights is unofficial and may change; the cache is ignored and
   validated, but a fresh network run was not performed in this session.
 - Team colors are not in the source payload, so no colors were invented. A
-  documented team-color mapping and contrast check are still needed before the
-  map/charts.
-- `data/index.json`, `meta.json`, `result.json`, and `recap_ar.json` do not
-  exist yet. The session index is deliberately deferred until the shape and
-  multi-session rules are agreed.
-- The contract is duplicated between `pipeline/src/contract.ts` and
-  `web/lib/contract.ts`. Tests catch drift against the generated file, but there
-  is no single shared package.
+  documented team-color mapping and contrast check are still needed for M4.
+- `meta.json`, `result.json`, and `recap_ar.json` do not exist yet; they depend
+  on M4/M5 decisions.
 - The Word documents in `docs/` still describe Python/Fast-F1, Colab, and a
   Gemini-in-CI setup. The implemented direction is TypeScript/Node +
   TracingInsights; treat the Word docs as historical except for business rules.
 - No `engines` field or `.nvmrc` pins Node; README records Node 24/npm 12 as the
   exercised environment.
-- `main` is now the integration branch. Keep the full pipeline and web gate
-  suite green before merging further work.
+- `main` is the integration branch. Keep both gate suites green before merging
+  further work.
 
 ## Suggested next steps
 
-1. **M3 frontend core:** load the validated file server-side, build the driver
-   pickers from a prepared list, and render speed/throttle/brake/gear and delta
-   charts. Decide on a chart approach first; adding a dependency needs approval.
-2. **Decide the session index contract** (`data/index.json`) before generating
-   more sessions, then add a second prepared session to prove the shape.
-3. **Add the team-color mapping** with contrast checks; keep charts LTR and never
-   rely on color alone.
+1. **M4:** add the responsive SVG track from `track.x/y`, color mini-sectors by
+   winner with a visible neutral treatment, add the delta chart, and share one
+   interaction state between chart and map.
+2. **Decide the team-color mapping** with contrast checks; never rely on color
+   alone.
+3. **Add a second prepared session** to prove the index and picker shapes beyond
+   one event.
 4. **Verify a cold-cache network run** and record the real source-to-output
    behavior without the local cache.
-5. **Keep `main` green:** run both gate suites before the next merge and decide
-   whether M3 lands through a small pull request (matching PR #1) or direct
-   commits on `main`.
+5. **Review and land M3:** check the diff, run the gates, then open a pull
+   request or merge locally; ask before pushing.
 
 ## Where to look
 
 - `README.md` — product, commands, verification snapshot, decisions.
 - `docs/milestones.md` — milestone status and acceptance criteria.
 - `docs/planning.md` — scope, architecture, rules.
-- `pipeline/src/contract.ts` — canonical duel schema.
+- `pipeline/src/contract.ts` — canonical duel and index schemas.
 - `pipeline/src/process.ts` — end-to-end generation.
+- `pipeline/src/session-index.ts` — index upsert and corruption guard.
 - `pipeline/src/source.ts` — source schemas and lap selection.
 - `pipeline/src/processing.ts` — grid, resampling, delta, mini-sectors.
-- `web/lib/contract.ts` — website schema mirror.
+- `web/lib/data.ts` — validated loaders and error messages.
+- `web/lib/chart.ts` — SVG geometry and sampled rows.
+- `web/components/comparison.tsx` — driver pickers and charts.
+- `web/app/duel/[slug]/page.tsx` — prerendered duel route.
 - `.claude/skills/*/SKILL.md` — area-specific playbooks.

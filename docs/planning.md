@@ -15,15 +15,17 @@ understandable to another developer.
 
 ## Current status
 
-The project has completed setup Stages 0-7 and milestones M1 and M2. M1 selects
-each driver's fastest valid qualifying lap, resamples telemetry, computes delta,
-and writes one project-owned JSON file. M2 finalizes the versioned contract,
-adds mini-sectors, track coordinates, and official sector times, and validates
-the complete output before the atomic write.
+The project has completed setup Stages 0-7 and milestones M1, M2, and M3. M1
+selects each driver's fastest valid qualifying lap, resamples telemetry, computes
+delta, and writes one project-owned JSON file. M2 finalizes the versioned
+contract, adds mini-sectors, track coordinates, and official sector times, and
+validates the complete output before the atomic write. M3 publishes a validated
+session index and adds the first real frontend: a session list, driver pickers,
+lap times, and speed/throttle/brake/gear charts built from project-owned data.
 
-The next milestone is M3 (frontend core), which has not started. See
-[milestones.md](./milestones.md) for completed work, acceptance criteria, and
-the remaining sequence.
+The next milestone is M4 (track map and linked interaction), which has not
+started. See [milestones.md](./milestones.md) for completed work, acceptance
+criteria, and the remaining sequence.
 
 ## V1 scope
 

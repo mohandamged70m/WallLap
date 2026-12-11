@@ -13,8 +13,8 @@ are promised.
 | M0 - Foundation | Complete | Completed using the approved Node/TypeScript stack, not Colab or Python. |
 | M1 - Pipeline core | Complete | One deterministic Monaco qualifying duel is generated and checked. |
 | M2 - Contract and mini-sectors | Complete | Versioned contract, mini-sectors, track coordinates, and output validation are in place. |
-| M3 - Frontend core | Next, not started | Load validated project-owned data and build the core comparison view. |
-| M4 - Track map and linked interaction | Planned | Add the mini-sector SVG map and shared chart/map interaction. |
+| M3 - Frontend core | Complete | The site lists prepared sessions, validates published data, and renders lap times plus four telemetry charts. |
+| M4 - Track map and linked interaction | Next, not started | Add the mini-sector SVG map, delta chart, and shared chart/map interaction. |
 | M5 - Race recap and result page | Planned | Requires verified race facts and an approved, affordable generation approach. |
 | M6 - Polish and launch | Planned | Accessibility, responsive polish, measured performance, and deployment decision. |
 
@@ -78,9 +78,7 @@ Implemented on branch `feat/m2-contract-minisectors`.
 - Team colors are not present in the TracingInsights payload, so no color was
   invented; team color selection remains a UI decision that needs an approved
   mapping and a contrast check.
-- The session index (`data/index.json`) is intentionally deferred until the
-  published shape and multi-session selection rules are agreed, as the
-  acceptance criterion allows.
+- The session index was deferred at M2 and is implemented in M3; see below.
 - Tests: 26 pipeline tests in 4 files and 4 web tests in 2 files, including
   validation of the generated file against the website schema and a strict
   unknown-field check that fails when the two schemas drift.
@@ -115,19 +113,41 @@ three initial sessions. The event/session set must be verified before choosing
 it, and any workflow that commits or pushes generated data requires explicit
 approval. Neither automation nor additional sessions are implemented yet.
 
-## M3 - Frontend core - Planned
+## M3 - Frontend core - Complete
 
-- Load project-owned data only and show a useful error when schema validation
-  fails.
-- Build the prepared-session and driver pickers from the published index.
-- Show lap times and the speed, throttle, brake, and gear charts using real
-  generated data.
-- Keep the comparison understandable on small screens and accessible by
-  keyboard.
-- Add tests for data loading and the page's key rendered states.
+Implemented on branch `feat/m3-frontend-core`.
 
-Choose any chart dependency only after checking whether the existing stack
-already meets the need and getting approval before adding packages.
+- Added a strict, versioned session-index contract in
+  `pipeline/src/contract.ts` with the same mirror in `web/lib/contract.ts`.
+  Duplicate sessions, duplicate drivers, and duel paths outside `data/` are
+  rejected.
+- `process` now upserts `data/index.json` after writing the validated duel. It
+  refuses to overwrite a corrupt index, keeps entries sorted, and reports
+  `Unchanged` when the index is already current.
+- The website loads only project-owned JSON. Missing files, invalid JSON, shape
+  mismatches, and index/duel driver disagreements produce a visible recovery
+  message instead of an empty page. Build-time reads use Next's `"use cache"`
+  boundary so the routes remain prerenderable.
+- The homepage lists prepared sessions from the index. `/duel/[slug]` renders
+  lap times, the official gap, keyboard-accessible driver pickers, and four SVG
+  charts (speed, throttle, brake, gear) with sampled data tables as text
+  alternatives.
+- Charts stay left-to-right, use solid and dashed lines in addition to color,
+  and add no chart dependency. The delta chart, track map, and linked
+  interaction remain for M4.
+- The source extraction script confirms the displayed units: speed is km/h,
+  throttle is 0-100, brake is a 0/1 flag, and gear is the gear number.
+- Tests cover data loading and errors, chart geometry, session and comparison
+  rendering, both contracts, and index upsert/idempotency.
+
+**Verified result:** 35 pipeline tests in 5 files and 25 web tests in 5 files;
+both packages pass lint and typecheck; `next build` passes with `/` and
+`/duel/2024-monaco-q` prerendered. The generated duel remains 657 points and 25
+mini-sectors (5 neutral), with the documented -0.029 s versus +0.025 s
+end-of-lap difference.
+
+**Not included in M3:** the delta chart, track map, linked chart/map
+interaction, team colors, Arabic recap, and deployment.
 
 ## M4 - Track map and linked interaction - Planned
 
