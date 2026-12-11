@@ -6,6 +6,9 @@ export const config = {
   year,
   event,
   session,
+  eventSlug: "monaco",
+  sessionCode: "Q",
+  stepMeters: 5,
   drivers: ["NOR", "VER"] as const,
 };
 

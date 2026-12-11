@@ -1,44 +1,210 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { sourceBaseUrl } from "./config.js";
+import { writeJsonAtomically } from "./storage.js";
 
-export const lapTimesSchema = z.object({
-  time: z.array(z.unknown()),
-  lap: z.array(z.unknown()),
-  del: z.array(z.unknown()).optional(),
-});
+const missingValueSchema = z.union([z.null(), z.literal("None")]);
+const qualifyingSegmentSchema = z.union([
+  z.enum(["Q1", "Q2", "Q3"]),
+  missingValueSchema,
+]);
 
-export const telemetrySchema = z.object({
-  tel: z.object({
-    distance: z.array(z.number()).min(1),
-    speed: z.array(z.number()).min(1),
-  }),
-});
+const lapArrayKeys = [
+  "time",
+  "lap",
+  "compound",
+  "del",
+  "pin",
+  "pout",
+  "iacc",
+  "qs",
+] as const;
+
+export const lapTimesSchema = z
+  .object({
+    time: z.array(z.union([z.number().positive(), missingValueSchema])),
+    lap: z.array(z.union([z.number().int().positive(), missingValueSchema])),
+    compound: z.array(z.union([z.string(), z.null()])),
+    del: z.array(z.union([z.boolean(), missingValueSchema])),
+    pin: z.array(z.union([z.number().nonnegative(), missingValueSchema])),
+    pout: z.array(z.union([z.number().nonnegative(), missingValueSchema])),
+    iacc: z.array(z.union([z.boolean(), missingValueSchema])),
+    qs: z.array(qualifyingSegmentSchema),
+  })
+  .superRefine((laps, context) => {
+    const expectedLength = laps.time.length;
+
+    for (const key of lapArrayKeys) {
+      if (laps[key].length !== expectedLength) {
+        context.addIssue({
+          code: "custom",
+          path: [key],
+          message: `Expected ${expectedLength} values to match time, received ${laps[key].length}.`,
+        });
+      }
+    }
+  });
+
+const telemetryChannels = [
+  "time",
+  "speed",
+  "throttle",
+  "brake",
+  "gear",
+  "distance",
+  "x",
+  "y",
+] as const;
+const numericChannelSchema = z.array(z.number()).min(2);
+
+export const telemetrySchema = z
+  .object({
+    tel: z
+      .object({
+        time: numericChannelSchema,
+        speed: numericChannelSchema,
+        throttle: numericChannelSchema,
+        brake: numericChannelSchema,
+        gear: z.array(z.number().int()).min(2),
+        distance: numericChannelSchema,
+        x: numericChannelSchema,
+        y: numericChannelSchema,
+      })
+      .superRefine((telemetry, context) => {
+        const expectedLength = telemetry.distance.length;
+
+        for (const channel of telemetryChannels) {
+          if (telemetry[channel].length !== expectedLength) {
+            context.addIssue({
+              code: "custom",
+              path: [channel],
+              message: `Expected ${expectedLength} samples to match distance, received ${telemetry[channel].length}.`,
+            });
+          }
+        }
+
+        for (let index = 1; index < telemetry.distance.length; index += 1) {
+          if (telemetry.distance[index] <= telemetry.distance[index - 1]) {
+            context.addIssue({
+              code: "custom",
+              path: ["distance", index],
+              message: "Distance values must be strictly increasing.",
+            });
+            break;
+          }
+        }
+      }),
+  });
 
 export type LapTimes = z.infer<typeof lapTimesSchema>;
+export type Telemetry = z.infer<typeof telemetrySchema>["tel"];
+export type QualifyingSegment = "Q1" | "Q2" | "Q3";
 export type BestLap = {
   time: number;
-  lap: number | string;
+  lap: number;
+  qualifyingSegment: QualifyingSegment;
+  compound: string | null;
 };
+
+const cacheDirectory = fileURLToPath(new URL("../.cache/", import.meta.url));
+
+function isMissingValue(value: unknown): boolean {
+  return value === null || value === "None";
+}
+
+function isMissingFileError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "ENOENT"
+  );
+}
+
+function parsePayload<T>(
+  payload: unknown,
+  path: string,
+  schema: z.ZodType<T>,
+): T {
+  const parsed = schema.safeParse(payload);
+
+  if (!parsed.success) {
+    throw new Error(`Invalid JSON for ${path}: ${parsed.error.message}`);
+  }
+
+  return parsed.data;
+}
+
+async function readCachedJson<T>(
+  cachePath: string,
+  sourcePath: string,
+  schema: z.ZodType<T>,
+): Promise<{ hit: true; value: T } | { hit: false }> {
+  let contents: string;
+
+  try {
+    contents = await readFile(cachePath, "utf8");
+  } catch (error) {
+    if (isMissingFileError(error)) {
+      return { hit: false };
+    }
+
+    throw error;
+  }
+
+  let payload: unknown;
+
+  try {
+    payload = JSON.parse(contents);
+  } catch (error) {
+    throw new Error(`Cached JSON is invalid for ${sourcePath}.`, {
+      cause: error,
+    });
+  }
+
+  return {
+    hit: true,
+    value: parsePayload(payload, `cached ${sourcePath}`, schema),
+  };
+}
 
 export function selectBestLap(laps: LapTimes): BestLap | null {
   let best: BestLap | null = null;
 
   for (let index = 0; index < laps.time.length; index += 1) {
     const time = laps.time[index];
-    if (typeof time !== "number" || laps.del?.[index] === true) {
+    const lap = laps.lap[index];
+    const qualifyingSegment = laps.qs[index];
+
+    if (
+      typeof time !== "number" ||
+      laps.del[index] !== false ||
+      !isMissingValue(laps.pin[index]) ||
+      !isMissingValue(laps.pout[index]) ||
+      laps.iacc[index] !== true ||
+      (qualifyingSegment !== "Q1" &&
+        qualifyingSegment !== "Q2" &&
+        qualifyingSegment !== "Q3")
+    ) {
       continue;
     }
 
-    const lap = laps.lap[index];
-    if (
-      typeof lap !== "number" &&
-      (typeof lap !== "string" || lap.trim() === "" || lap === "None")
-    ) {
-      throw new Error(`Missing lap number for numeric lap time at index ${index}.`);
+    if (typeof lap !== "number") {
+      throw new Error(
+        `Missing lap number for a valid numeric lap time at index ${index}.`,
+      );
     }
 
     if (best === null || time < best.time) {
-      best = { time, lap };
+      best = {
+        time,
+        lap,
+        qualifyingSegment,
+        compound: laps.compound[index],
+      };
     }
   }
 
@@ -53,18 +219,32 @@ export async function getJson<T>(
     .split("/")
     .map((segment) => encodeURIComponent(segment))
     .join("/");
-  const response = await fetch(`${sourceBaseUrl}/${encodedPath}`);
+  const url = `${sourceBaseUrl}/${encodedPath}`;
+  const cachePath = join(
+    cacheDirectory,
+    `${createHash("sha256").update(url).digest("hex")}.json`,
+  );
+  const cached = await readCachedJson(cachePath, path, schema);
+
+  if (cached.hit) {
+    return cached.value;
+  }
+
+  const response = await fetch(url);
 
   if (!response.ok) {
     throw new Error(`${response.status} for ${path}`);
   }
 
-  const payload: unknown = await response.json();
-  const parsed = schema.safeParse(payload);
+  let payload: unknown;
 
-  if (!parsed.success) {
-    throw new Error(`Invalid JSON for ${path}: ${parsed.error.message}`);
+  try {
+    payload = await response.json();
+  } catch (error) {
+    throw new Error(`Invalid JSON response for ${path}.`, { cause: error });
   }
 
-  return parsed.data;
+  const parsed = parsePayload(payload, path, schema);
+  await writeJsonAtomically(cachePath, payload);
+  return parsed;
 }
