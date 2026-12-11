@@ -38,11 +38,11 @@ affiliated with Formula 1.
 | M5 Arabic recap and result page | Not started |
 | M6 Polish and launch | Not started |
 
-- M1 and M2 are merged into `main` and `main` is pushed to `origin/main`.
-  The feature branches `feat/m1-pipeline-core` and
-  `feat/m2-contract-minisectors` are retained on the remote.
-- M3 is committed on `feat/m3-frontend-core`, created from `main`; it has not
-  been merged or pushed yet. Review it before deciding on a pull request.
+- M1, M2, and M3 are merged into `main` and `main` is pushed to `origin/main`.
+  The feature branches `feat/m1-pipeline-core`, `feat/m2-contract-minisectors`,
+  and `feat/m3-frontend-core` are retained on the remote.
+- M3 was merged locally into `main` without a pull request (merge commit
+  `efb67b8`) and pushed with the branch. M4 starts next on its own branch.
 - Remote history note: `origin/main` had already merged the M1 pull request
   (#1) before the local merge, so the local branch was synchronized with it
   before pushing. No content conflicts occurred.
@@ -156,8 +156,8 @@ Both schemas are strict, so an unmirrored new field fails a test on each side.
    one event.
 4. **Verify a cold-cache network run** and record the real source-to-output
    behavior without the local cache.
-5. **Review and land M3:** check the diff, run the gates, then open a pull
-   request or merge locally; ask before pushing.
+5. **M3 is landed:** merged locally into `main` and pushed; the next branch is
+   `feat/m4-track-map`.
 
 ## Where to look
 
