@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "./config.js";
-import { parseDuel } from "./contract.js";
+import { parseDuel, parseRaceResult, parseRecap } from "./contract.js";
 import {
   assertDeltaSanity,
   computeDelta,
@@ -16,6 +16,8 @@ import {
   telemetrySchema,
 } from "./source.js";
 import { updateSessionIndex } from "./session-index.js";
+import { RECAP_TEMPLATE_VERSION, generateRecap } from "./recap.js";
+import { fetchRaceResults } from "./results.js";
 import { writeJsonAtomically } from "./storage.js";
 
 const [driverA, driverB] = config.drivers;
@@ -156,4 +158,33 @@ console.log(
 );
 console.log(
   `${indexResult === "written" ? "Wrote" : "Unchanged"} ${join(dataDirectory, "index.json")}`,
+);
+
+const raceResults = await fetchRaceResults(config.year, config.event);
+const raceResult = parseRaceResult({ schemaVersion: 1, ...raceResults });
+const relativeRaceDirectory = [String(config.year), config.eventSlug, "race"].join(
+  "/",
+);
+const resultPath = join(dataDirectory, relativeRaceDirectory, "result.json");
+const resultWriteResult = await writeJsonAtomically(resultPath, raceResult);
+
+const recap = parseRecap({
+  schemaVersion: 1,
+  language: "ar",
+  generator: "template",
+  templateVersion: RECAP_TEMPLATE_VERSION,
+  eventName: config.event,
+  paragraphs: generateRecap(raceResults, config.drivers),
+});
+const recapPath = join(dataDirectory, relativeRaceDirectory, "recap_ar.json");
+const recapWriteResult = await writeJsonAtomically(recapPath, recap);
+
+console.log(
+  `${resultWriteResult === "written" ? "Wrote" : "Unchanged"} ${resultPath}`,
+);
+console.log(
+  `Race result: ${raceResult.eventName} ${raceResult.year} round ${raceResult.round}, ${raceResult.results.length} classified entries, winner ${raceResult.results[0].code}.`,
+);
+console.log(
+  `${recapWriteResult === "written" ? "Wrote" : "Unchanged"} ${recapPath} (template v${RECAP_TEMPLATE_VERSION}, ${recap.paragraphs.length} paragraphs)`,
 );
