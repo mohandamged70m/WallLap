@@ -211,3 +211,82 @@ export function parseDuel(payload: unknown): Duel {
 
   return result.data;
 }
+
+const duelPathSchema = z
+  .string()
+  .regex(
+    /^\d{4}\/[a-z0-9-]+\/duel\/[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+\.json$/,
+    "Duel path must be a relative path inside data/.",
+  );
+
+export const sessionEntrySchema = z.strictObject({
+  year: z.number().int().positive(),
+  event: z
+    .string()
+    .regex(/^[a-z0-9-]+$/, "Event slug must be lowercase letters, digits, or hyphens."),
+  eventName: z.string().min(1),
+  type: z
+    .string()
+    .regex(/^[A-Z0-9]+$/, "Session type must be uppercase letters or digits."),
+  sessionName: z.string().min(1),
+  drivers: z.array(z.string().min(2)).min(2),
+  duelPath: duelPathSchema,
+});
+
+export const indexSchema = z
+  .strictObject({
+    schemaVersion: z.literal(1),
+    sessions: z.array(sessionEntrySchema),
+  })
+  .superRefine((index, context) => {
+    if (!Array.isArray(index.sessions)) {
+      return;
+    }
+
+    const sessionKeys = new Set<string>();
+    const duelPaths = new Set<string>();
+
+    for (const [position, session] of index.sessions.entries()) {
+      const key = `${session.year}/${session.event}/${session.type}`;
+
+      if (sessionKeys.has(key)) {
+        context.addIssue({
+          code: "custom",
+          path: ["sessions", position],
+          message: `Duplicate session ${key}.`,
+        });
+      }
+
+      if (duelPaths.has(session.duelPath)) {
+        context.addIssue({
+          code: "custom",
+          path: ["sessions", position, "duelPath"],
+          message: `Duplicate duel path ${session.duelPath}.`,
+        });
+      }
+
+      if (new Set(session.drivers).size !== session.drivers.length) {
+        context.addIssue({
+          code: "custom",
+          path: ["sessions", position, "drivers"],
+          message: "A session must not list the same driver twice.",
+        });
+      }
+
+      sessionKeys.add(key);
+      duelPaths.add(session.duelPath);
+    }
+  });
+
+export type SessionEntry = z.infer<typeof sessionEntrySchema>;
+export type SessionIndex = z.infer<typeof indexSchema>;
+
+export function parseIndex(payload: unknown): SessionIndex {
+  const result = indexSchema.safeParse(payload);
+
+  if (!result.success) {
+    throw new Error(`Invalid session index: ${result.error.message}`);
+  }
+
+  return result.data;
+}

@@ -9,7 +9,27 @@ From `web/`, run:
 - `npm run typecheck` to type-check without emitting files.
 - `npm test` to run the Vitest tests.
 - `npm run build` to create a production build.
+- `npm start` to serve that build.
 
-The current homepage is a placeholder. Its page markup is in `app/page.tsx`, with design tokens and responsive styles in `app/globals.css`.
+The site reads only published JSON from the repository-level `data/` folder.
+Run `npm run process` in `pipeline/` before `dev` or `build` so
+`data/index.json` and the referenced duel files exist.
 
-`lib/contract.ts` is the website copy of the versioned duel schema. Keep it in sync with `pipeline/src/contract.ts`; `test/contract.test.ts` validates the generated file at `data/2024/monaco/duel/NOR-VER-Q.json` against it so drift fails a test.
+## Routes
+
+- `/` lists prepared sessions from `data/index.json`.
+- `/duel/[slug]` validates and renders one duel. Slugs are built from the year,
+  event slug, and session type, for example `2024-monaco-q`.
+
+`lib/contract.ts` is the website copy of the versioned duel and session-index
+schemas. Keep it in sync with `pipeline/src/contract.ts`. The tests validate both
+generated files against it and reject unknown fields, so drift fails a test.
+
+`lib/data.ts` loads the files, rejects paths outside `data/`, checks that the
+index and duel agree about the drivers, and converts failures into readable
+recovery messages. Its build-time reads use Next's `"use cache"` boundary.
+
+`lib/chart.ts` builds SVG paths and sampled table rows. The comparison view uses
+native selects and inline SVG rather than a chart dependency. Charts stay
+left-to-right, use solid and dashed lines in addition to color, and include
+collapsible data tables as text alternatives.
