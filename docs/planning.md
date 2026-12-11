@@ -15,12 +15,13 @@ understandable to another developer.
 
 ## Current status
 
-The project has completed setup Stages 0-7 and milestone M1. M1 selects each
-driver's fastest valid qualifying lap, resamples telemetry, computes delta, and
-writes one project-owned JSON file. The generated data is an intermediate; it
-does not yet satisfy the full website data contract.
+The project has completed setup Stages 0-7 and milestones M1 and M2. M1 selects
+each driver's fastest valid qualifying lap, resamples telemetry, computes delta,
+and writes one project-owned JSON file. M2 finalizes the versioned contract,
+adds mini-sectors, track coordinates, and official sector times, and validates
+the complete output before the atomic write.
 
-The next milestone is M2, but work on it has not started. See
+The next milestone is M3 (frontend core), which has not started. See
 [milestones.md](./milestones.md) for completed work, acceptance criteria, and
 the remaining sequence.
 
@@ -66,8 +67,8 @@ Lap Duel website
   references in the original Word documents are superseded by the project
   direction.
 - **Processing:** Select valid laps, resample both laps on a shared 5-meter
-  distance grid, and calculate `delta = time_B - time_A`. Positive delta means
-  driver B is behind driver A.
+  distance grid, calculate `delta = time_B - time_A` (positive means driver B
+  is behind driver A), and split the lap into 25 equal-distance mini-sectors.
 - **Storage:** Keep generated, project-owned JSON under `data/`. Validate before
   publishing, write atomically, and skip unchanged output. Keep downloaded
   source data in the ignored local cache.
@@ -89,9 +90,11 @@ Lap Duel website
 - Do not invent missing facts or silently substitute values. Report source or
   schema mismatches clearly.
 
-The full versioned JSON contract, including fields for track coordinates,
-mini-sectors, and official sector times, is an M2 deliverable. M1 output is not
-yet ready for website consumption.
+The versioned JSON contract, including track coordinates, mini-sectors, and
+official sector times, is implemented and validated at the pipeline boundary.
+The website schema mirror exists, but the web app does not load data yet; that
+is M3 work. The session index (`data/index.json`) is deferred until the file
+shape and multi-session selection rules are agreed.
 
 ## Engineering and cost constraints
 

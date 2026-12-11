@@ -1,9 +1,11 @@
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "./config.js";
+import { parseDuel } from "./contract.js";
 import {
   assertDeltaSanity,
   computeDelta,
+  computeMiniSectors,
   createDistanceGrid,
   resampleTelemetry,
 } from "./processing.js";
@@ -53,7 +55,15 @@ const telemetryB = resampleTelemetry(lapB.telemetry, distance);
 const delta = computeDelta(telemetryA.time, telemetryB.time);
 const sanity = assertDeltaSanity(delta, lapA.best.time, lapB.best.time);
 
-const duel = {
+const miniSectors = computeMiniSectors(
+  distance,
+  telemetryA.time,
+  telemetryB.time,
+  config.miniSectorCount,
+  config.tieThresholdSeconds,
+);
+
+const duel = parseDuel({
   schemaVersion: 1,
   session: {
     year: config.year,
@@ -64,6 +74,7 @@ const duel = {
   drivers: {
     A: {
       code: driverA,
+      team: lapA.best.team,
       lap: lapA.best.lap,
       qualifyingSegment: lapA.best.qualifyingSegment,
       lapTime: lapA.best.time,
@@ -71,6 +82,7 @@ const duel = {
     },
     B: {
       code: driverB,
+      team: lapB.best.team,
       lap: lapB.best.lap,
       qualifyingSegment: lapB.best.qualifyingSegment,
       lapTime: lapB.best.time,
@@ -95,7 +107,16 @@ const duel = {
     },
   },
   delta,
-};
+  track: {
+    x: telemetryA.x,
+    y: telemetryA.y,
+  },
+  miniSectors,
+  officialSectors: {
+    A: lapA.best.sectors,
+    B: lapB.best.sectors,
+  },
+});
 
 const dataDirectory = fileURLToPath(new URL("../../data/", import.meta.url));
 const outputPath = join(
@@ -118,4 +139,7 @@ console.log(
 );
 console.log(
   `Resampled ${distance.length} points at ${config.stepMeters} m; final delta ${sanity.finalDeltaSeconds.toFixed(3)} s, official ${sanity.officialDeltaSeconds.toFixed(3)} s, error ${sanity.absoluteErrorSeconds.toFixed(3)} s (limit ${sanity.toleranceSeconds} s).`,
+);
+console.log(
+  `Mini-sectors: ${miniSectors.length} (${miniSectors.filter((sector) => sector.winner === null).length} neutral, tie threshold ${config.tieThresholdSeconds} s).`,
 );

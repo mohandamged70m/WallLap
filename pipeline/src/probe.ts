@@ -11,7 +11,9 @@ for (const driver of config.drivers) {
   const best = selectBestLap(laps);
 
   if (best === null) {
-    throw new Error(`${driver} has no valid numeric, non-deleted lap.`);
+    throw new Error(
+      `${driver} has no valid, accurate, non-deleted qualifying lap without a pit time.`,
+    );
   }
 
   const { tel } = await getJson(
