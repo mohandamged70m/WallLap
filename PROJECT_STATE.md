@@ -36,7 +36,7 @@ affiliated with Formula 1.
 | M3 Frontend core | Complete |
 | M4 Track map and linked interaction | Complete |
 | M5 Arabic recap and result page | Complete |
-| M6 Polish and launch | Not started (next) |
+| M6 Polish and launch | Code complete; deployment pending owner decision |
 
 - M1, M2, M3, and M4 are merged into `main` and `main` is pushed to
   `origin/main`. The feature branches `feat/m1-pipeline-core`,
@@ -101,6 +101,10 @@ affiliated with Formula 1.
   `pipeline/src/recap.ts`). No model service or API key.
 - `/race/[slug]` result page: LTR classification table plus RTL Arabic recap,
   linked from the duel page (`web/app/race`, `web/components/race-result.tsx`).
+- M6 polish: per-page metadata titles/descriptions, Open Graph/Twitter cards
+  with a generated 1200x630 preview (`web/app/opengraph-image.tsx`),
+  sequential heading order (Lighthouse accessibility 100 on all pages), and a
+  real screenshot in `docs/assets/`.
 - Shared dark tokens, responsive layout, visible focus, a skip link, and
   reduced-motion handling (`web/app/globals.css`).
 
@@ -128,7 +132,14 @@ Node 24.21.0, npm 12.2.1.
   the track-map paths, sampled tables, and serialized client props. Rendered
   race page: 30,515 bytes, 6,204 bytes gzip; browser-verified RTL recap with
   20 classification rows and no console errors.
-- Not yet measured: Lighthouse, deployed behavior, cold-cache network run.
+- Lighthouse (production build, desktop form factor; performance not
+  emulated by the tool): home, duel, and race pages all score 100
+  accessibility / 100 best-practices / 100 SEO after the M6 heading-order fix.
+- Contrast measured from tokens: primary 15.5:1, muted 9.7:1, blue 9.2:1,
+  amber 7.3:1 on their backgrounds (all ≥ AA for normal text).
+- `npm audit` re-run in M6: 0 vulnerabilities in both packages.
+- Not yet measured: Lighthouse performance, mobile form factor, deployed
+  behavior, cold-cache network run.
 
 ## Contracts v1
 
@@ -184,16 +195,19 @@ Both schemas are strict, so an unmirrored new field fails a test on each side.
 
 ## Suggested next steps
 
-1. **M6:** polish responsive/accessibility states, measure performance
-   (including Lighthouse), add page metadata/social preview if in scope, and
-   decide deployment.
+1. **Deployment decision:** choose a free hosting plan, deploy, set
+   `NEXT_PUBLIC_SITE_URL` to the deployed origin, and test on a phone. The
+   M6 code scope (metadata, social preview, heading order, measurements) is
+   implemented on `feat/m6-polish-launch`.
 2. **Decide the team-color mapping** with contrast checks; never rely on color
    alone.
 3. **Add a second prepared session** to prove the index and picker shapes beyond
    one event.
 4. **Verify a cold-cache network run** and record the real source-to-output
    behavior without the local cache.
-5. **M5 is landed** via PR #2; the next branch is `feat/m6-polish-launch`.
+5. **M5 is landed** via PR #2. **M6 code is implemented** on
+   `feat/m6-polish-launch`; review before merging/pushing, then make the
+   deployment decision.
 
 ## Where to look
 

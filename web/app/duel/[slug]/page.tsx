@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Comparison } from "../../../components/comparison";
@@ -5,6 +6,7 @@ import { DataErrorState } from "../../../components/data-error-state";
 import { PageShell } from "../../../components/page-shell";
 import { SessionNav } from "../../../components/session-nav";
 import type { Duel, SessionIndex } from "../../../lib/contract";
+import { formatLapTime } from "../../../lib/chart";
 import {
   DataError,
   findSession,
@@ -29,6 +31,36 @@ export async function generateStaticParams() {
 
 function describeDataError(error: unknown, fallback: string): string {
   return error instanceof DataError ? error.message : fallback;
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+
+  try {
+    const index = await loadSessionIndex();
+    const entry = findSession(index, slug);
+
+    if (entry === null) {
+      return {};
+    }
+
+    const duel = await loadDuel(entry);
+    const { A, B } = duel.drivers;
+    const faster = A.lapTime <= B.lapTime ? A : B;
+    const gap = Math.abs(A.lapTime - B.lapTime).toFixed(3);
+
+    return {
+      title: `${A.code} vs ${B.code} — ${entry.year} ${entry.eventName} ${entry.sessionName}`,
+      description:
+        `Fastest valid lap comparison: ${A.code} ${formatLapTime(A.lapTime)} ` +
+        `vs ${B.code} ${formatLapTime(B.lapTime)}. ${faster.code} is ${gap} s ` +
+        `faster on the official lap time.`,
+    };
+  } catch {
+    return {};
+  }
 }
 
 export default async function DuelPage({ params }: PageProps) {

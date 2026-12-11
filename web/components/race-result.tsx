@@ -29,7 +29,7 @@ export function RaceResult({
 
       <section className="chart-card" aria-labelledby="classification-title">
         <div className="chart-heading">
-          <h3 id="classification-title">Final classification</h3>
+          <h2 id="classification-title">Final classification</h2>
           {fastestHolder?.fastestLap ? (
             <p className="chart-unit">
               Fastest lap: {fastestHolder.driverName} ({fastestHolder.code}){" "}

@@ -5,9 +5,9 @@
 > **Unofficial project. Not affiliated with Formula 1.** This is an independent fan and portfolio project. It does not use official Formula 1 logos or assets.
 
 Repository: [mohandamged70m/WallLap](https://github.com/mohandamged70m/WallLap)
-Live demo: not deployed yet.
+Live demo: not deployed yet. Deployment is the remaining M6 decision (see the milestones doc); set `NEXT_PUBLIC_SITE_URL` to the deployed origin so social-preview URLs resolve absolutely.
 
-Screenshot: not included yet.
+![F1 Lap Duel comparison page: NOR vs VER at the 2024 Monaco Grand Prix qualifying, lap times 1:10.542 and 1:10.567](docs/assets/duel-comparison.jpg)
 
 ## Project status
 
@@ -25,7 +25,8 @@ This repository now has a working pipeline and comparison view. The TypeScript p
 | Mini-sector track map and linked scrubbing | Implemented: 25 colored sectors plus one shared marker across map and all charts |
 | Race result page | Implemented: 20-entry classification from validated Jolpica facts |
 | Arabic recap | Implemented: deterministic facts-only template (159 words for Monaco 2024), validated names/numbers, RTL block |
-| Deployment and Lighthouse measurements | Not set up or measured |
+| Deployment | Not deployed yet; hosting decision pending owner input (site is deploy-ready) |
+| Lighthouse (accessibility / best-practices / SEO) | 100 / 100 / 100 on home, duel, and race pages (desktop; performance not emulated by the tool) |
 
 The Stage 5 `probe` remains an exploration command. The `process` command applies the documented valid-lap rules, resamples both telemetry sets, computes delta and mini-sectors, validates the full duel contract, writes the duel atomically, then upserts the session index. The site does not call TracingInsights at runtime.
 
@@ -171,7 +172,7 @@ Both packages provide `lint`, `typecheck`, and `test` scripts. The pipeline uses
 
 ### Verification snapshot
 
-Checks run during M5, using the existing local source cache rather than a fresh network fetch (the first M5 run fetched Jolpica season and results responses, which are now cached):
+Checks run during M6 unless noted, using the existing local source cache rather than a fresh network fetch (the first M5 run fetched Jolpica season and results responses, which are now cached):
 
 - Pipeline `npm run lint`: passed.
 - Pipeline `npm run typecheck`: passed.
@@ -183,7 +184,9 @@ Checks run during M5, using the existing local source cache rather than a fresh 
 - Pipeline `npm run process`: selected NOR Q3 lap 26 (70.542 s) and VER Q3 lap 24 (70.567 s), resampled 657 points, produced 25 mini-sectors (5 neutral), and reported a final telemetry delta of -0.029 s against an official +0.025 s (0.054 s error, below the 0.1 s limit). It wrote `data/2024/monaco/duel/NOR-VER-Q.json`, then `data/index.json`, then the race result (`data/2024/monaco/race/result.json`, winner LEC) and the Arabic recap (`recap_ar.json`). A second run reported `Unchanged` for all four files.
 - Duel JSON size: 185,373 bytes uncompressed and 52,747 bytes gzip at zlib level 9, within the 150 KiB compressed target. A second run reported `Unchanged` for both files.
 - Browser check (production build): the range slider, chart pointer, and track-map pointer all move one shared marker across the map, delta chart, and four telemetry charts, with the active mini-sector highlighted and no console errors. Rendered duel page: 244,485 bytes, 82,455 bytes gzip. The race page (`/race/2024-monaco-q`, 30,515 bytes / 6,204 bytes gzip) shows all 20 classification rows and the Arabic recap in a computed RTL block with numbers embedded correctly.
-- `npm audit` reported 0 vulnerabilities at the earlier Stage 7 check; it was not re-run in M5. This is a point-in-time result, not a guarantee about future installs.
+- Lighthouse (production build, desktop form factor; performance is not emulated by the measuring tool): home, duel, and race pages all score 100 accessibility / 100 best-practices / 100 SEO after fixing a heading-order issue on the duel and race pages. Per-page titles now use the site template (for example, "NOR vs VER — 2024 Monaco Grand Prix Qualifying | F1 Lap Duel"), and `/opengraph-image` serves a generated 1200x630 PNG.
+- Text contrast measured from the design tokens: primary text 15.5:1 on the page background, muted text 9.7:1, signal blue 9.2:1, signal amber 7.3:1 on cards — all above WCAG AA for normal text.
+- `npm audit` re-run in M6: 0 vulnerabilities in both `pipeline/` and `web/`. This is a point-in-time result, not a guarantee about future installs.
 
 The final-delta sign can flip when the two telemetry sets stop a few meters apart; the 0.1 s guard tolerates it, but the very end of the lap should not be over-interpreted. Lighthouse performance and accessibility scores have not been measured.
 
@@ -219,7 +222,7 @@ TracingInsights is the telemetry source, but it publishes no race classification
 
 ### Measure before claiming
 
-The target is a fast mobile experience and roughly 150 KB compressed per comparison file. The current duel file is 52,747 bytes gzip, the rendered duel page is 82,455 bytes gzip, and the race page is 6,204 bytes gzip, but Lighthouse scores and broader data coverage have not been measured yet.
+The target is a fast mobile experience and roughly 150 KB compressed per comparison file. The current duel file is 52,747 bytes gzip, the rendered duel page is 82,455 bytes gzip, and the race page is 6,204 bytes gzip. Lighthouse accessibility/best-practices/SEO measure 100 on all pages (M6); performance emulation and broader data coverage are still unmeasured.
 
 ## Arabic recap and secrets
 
@@ -242,7 +245,7 @@ The v1 roadmap follows the project execution plan:
 3. **Frontend core (M3):** complete; the site lists prepared sessions, validates the published index and duel, offers driver pickers, and renders lap times plus speed/throttle/brake/gear charts.
 4. **Track map and linked interaction (M4):** complete; SVG track colored by mini-sector, delta chart, official sector table, and one shared scrub marker across map and charts.
 5. **Recap and result page (M5):** complete; Jolpica classification facts, validated result file, facts-only Arabic template recap, and RTL result page.
-6. **Polish and launch (M6):** next; refine responsive and accessible states, measure performance, and complete portfolio documentation.
+6. **Polish and launch (M6):** code complete; Lighthouse 100/100/100 on all pages, contrast measured, metadata and social preview added, fresh audits clean. Remaining: the owner hosting/deployment decision, then on-phone testing of the deployed site.
 
 Ideas outside v1, such as Race Replay or Strategy Explorer, belong in `docs/v2-ideas.md` and require approval before implementation.
 

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DataErrorState } from "../../../components/data-error-state";
 import { PageShell } from "../../../components/page-shell";
@@ -29,6 +30,43 @@ export async function generateStaticParams() {
 
 function describeDataError(error: unknown, fallback: string): string {
   return error instanceof DataError ? error.message : fallback;
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+
+  try {
+    const index = await loadSessionIndex();
+    const entry = findSession(index, slug);
+
+    if (entry === null) {
+      return {};
+    }
+
+    const result = await loadRaceResult(entry);
+    const winner = result.results[0];
+    const second = result.results[1];
+
+    return {
+      title: `${result.eventName} ${result.year} race result`,
+      description:
+        `${winner.driverName} (${winner.code}) won at ${result.circuitName}` +
+        (second?.gapSeconds !== null && second?.gapSeconds !== undefined
+          ? `, ${second.gapSeconds.toFixed(3)} s ahead of ${second.driverName} (${second.code})`
+          : "") +
+        `. Full ${result.results.length}-driver classification and the Arabic race recap.`,
+      openGraph: {
+        title: `${result.eventName} ${result.year} race result`,
+        description: `Winner: ${winner.driverName} (${winner.code}). Full classification and Arabic recap.`,
+        siteName: "F1 Lap Duel",
+        type: "article",
+      },
+    };
+  } catch {
+    return {};
+  }
 }
 
 export default async function RacePage({ params }: PageProps) {
