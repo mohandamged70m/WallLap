@@ -16,8 +16,8 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: "80px",
-          backgroundColor: "#111b22",
-          color: "#eef2f0",
+          backgroundColor: "#0a0a0c",
+          color: "#f4f4f5",
           fontFamily: "sans-serif",
         }}
       >
@@ -25,7 +25,7 @@ export default function OpengraphImage() {
           style={{
             fontSize: 28,
             letterSpacing: "6px",
-            color: "#8bc5da",
+            color: "#ff3b30",
           }}
         >
           UNOFFICIAL FAN PROJECT
@@ -43,7 +43,7 @@ export default function OpengraphImage() {
         <div
           style={{
             fontSize: 36,
-            color: "#b5c3c9",
+            color: "#a8a8b0",
             marginTop: 24,
             maxWidth: 920,
             lineHeight: 1.35,
@@ -55,7 +55,7 @@ export default function OpengraphImage() {
         <div
           style={{
             fontSize: 28,
-            color: "#e0a46c",
+            color: "#ff3b30",
             marginTop: 48,
           }}
         >
