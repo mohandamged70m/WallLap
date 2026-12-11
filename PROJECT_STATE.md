@@ -112,6 +112,13 @@ affiliated with Formula 1.
   with a generated 1200x630 preview (`web/app/opengraph-image.tsx`),
   sequential heading order (Lighthouse accessibility 100 on all pages), and a
   real screenshot in `docs/assets/`.
+- Post-M6 premium redesign (on `feat/premium-ui-redesign`): carbon-black
+  broadcast system — broadcaster red for the first displayed driver, silver
+  dashed for the second, square corners, hairline-ruled flat sections,
+  condensed display type, mono numerals, custom square scrubber thumb, and a
+  winner-highlighted classification table. All interactive hooks, tests, and
+  Lighthouse 100s preserved; contrast re-measured (accent text 5.6:1, muted
+  7.9:1+).
 - Shared dark tokens, responsive layout, visible focus, a skip link, and
   reduced-motion handling (`web/app/globals.css`).
 
